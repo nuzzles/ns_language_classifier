@@ -1,17 +1,24 @@
 import type { Classifier } from "ns-language-classifier";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { displayName } from "./displayName";
-import { evaluate } from "./evaluate";
+import { evaluate, type Dataset } from "./evaluate";
 
 export function Evaluation({ model }: { model: Classifier }) {
-  const stats = useMemo(() => evaluate(model), [model]);
+  const [dataset, setDataset] = useState<Dataset>("holdout");
+  const stats = useMemo(() => evaluate(model, dataset), [model, dataset]);
   return (
-    <section id="evaluation" aria-labelledby="evaluation-title">
+    <section id="evaluation" aria-label="Evaluation results">
       <div className="line">
-        <h2 id="evaluation-title">Development set</h2>
+        <select aria-label="Evaluation dataset" value={dataset}
+          onChange={event => setDataset(event.target.value as Dataset)}>
+          <option value="holdout">Held-out set</option>
+          <option value="development">Development set</option>
+        </select>
         <strong>{stats.correct}/{stats.total} correct · {(100 * stats.correct / stats.total).toFixed(1)}%</strong>
       </div>
-      <p>These examples helped tune the classifier. Accuracy on new chats may differ.</p>
+      <p>{dataset === "holdout"
+        ? "These synthetic messages were kept separate from training and tuning. Real chats may differ."
+        : "These examples helped tune the classifier. Accuracy on new chats may differ."}</p>
       <table aria-label="Results by expected label">
         <thead>
           <tr>

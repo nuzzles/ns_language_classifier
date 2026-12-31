@@ -1,7 +1,12 @@
 import type { Classifier } from "ns-language-classifier";
-import cases from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
+import development from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
+import holdout from "../../ns_language_classifier_eval/holdout.json" with { type: "json" };
 
-export function evaluate(model: Pick<Classifier, "predict" | "languages">) {
+const datasets = { development, holdout };
+export type Dataset = keyof typeof datasets;
+
+export function evaluate(model: Pick<Classifier, "predict" | "languages">, dataset: Dataset = "development") {
+  const cases = datasets[dataset];
   const results = Object.entries(cases).flatMap(([expected, messages]) =>
     messages.map(text => ({
       expected,

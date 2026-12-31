@@ -11,6 +11,7 @@ fn ratio(hits: usize, count: usize) -> f64 {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let input = match std::env::args().nth(1) {
+        Some(flag) if flag == "--holdout" => include_str!("../holdout.json").to_owned(),
         Some(path) => std::fs::read_to_string(path)?,
         None => include_str!("../cases.json").to_owned(),
     };

@@ -33,9 +33,25 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 The React 19 playground runs the model in your browser. Try a chat message,
 compare word votes and select a trigram to see its training counts.
 **Metrics** shows startup on a shared timeline. **Evaluation** runs the
-Rust evaluator's development examples through the loaded model and reports
-accuracy by label and message length. We used these examples to tune the rules,
-so accuracy on new messages may differ.
+same examples as the Rust evaluator and reports accuracy by label and message
+length. Choose the held-out set for comparison or the development set for tuning.
+
+### Evaluation data
+
+`cases.json` contains 92 examples used to tune the rules. The independent
+`holdout.json` contains 152 new synthetic messages written before comparing
+models. It includes 32 messages per language and eight for each of seven other
+labels. The three languages cover similar situations, including typos, brief
+replies and dropped connections. These examples measure behavior on a small
+balanced set. They do not estimate the distribution of real Netspeak traffic.
+
+Run `cargo run --locked --release -p ns_language_classifier_eval -- --holdout`.
+Keep the set fixed and out of training, thresholds and model selection. Words
+can recur across sets. Tests check for duplicate messages and overlap with
+development examples. If you tune against these results, collect a fresh set
+before reporting independent accuracy.
+
+### Running locally
 
 With Node.js 22.22+ and pnpm installed, run these commands from the repository root.
 
