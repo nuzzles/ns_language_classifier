@@ -45,3 +45,21 @@ test("single-language misses are separate from mixed errors across the full set"
   assert.equal(stats.falseMixed, 2);
   assert.equal(stats.predictedMixed, cases.mixed.length + 2);
 });
+
+test("the independent set has unique messages and no development examples", async () => {
+  const { default: held } = await import("../../ns_language_classifier_eval/holdout.json", { with: { type: "json" } });
+  const languages = ["english", "french", "persian"];
+  const key = text => text.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+  const seen = new Set(Object.values(cases).flat().map(key));
+  assert.deepEqual(Object.keys(held).sort(), Object.keys(cases).sort());
+  for (const [label, messages] of Object.entries(held)) {
+    assert.equal(messages.length, languages.includes(label) ? 32 : 8);
+    for (const text of messages) {
+      assert.ok(!seen.has(key(text)), text);
+      seen.add(key(text));
+    }
+  }
+  const stats = evaluate({ languages, predict: () => ({ label: "persian" }) }, "holdout");
+  assert.equal(stats.correct, 32);
+  assert.equal(stats.total, 152);
+});

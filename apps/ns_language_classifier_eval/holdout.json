@@ -1,0 +1,48 @@
+{
+  "english": [
+    "any seats left?", "the screen froze again", "turn it down a little", "my bad",
+    "is your mic muted", "catch you on friday", "does this shirt fit", "save me a spot",
+    "oops wrong channel", "send another invite pls", "i got disconnected", "sounds good to me",
+    "no worries", "I'll grab some snacks", "you made my day", "where'd the cat go",
+    "thx for waiting", "lagging sooo hard", "worth it?", "who's driving",
+    "try refreshing", "lemme check", "that's hilarious 😂", "not yet",
+    "@kai can u hear me", "one more round!", "the bus is running late", "we won!!",
+    "yep", "nah", "ouch", "sure thing"
+  ],
+  "french": [
+    "il reste des places ?", "mon écran est bloqué", "baisse un peu le son", "pas grave",
+    "ton micro est coupé", "on se voit vendredi", "tu préfères quelle couleur", "garde ma place",
+    "oups mauvais salon", "renvoie le lien stp", "j'ai perdu la connexion", "ça me va",
+    "t'inquiète", "je vais chercher un goûter", "tu me fais rire", "il est où le chat",
+    "merci d'avoir attendu", "ça rame trop", "ça vaut le coup ?", "qui conduit",
+    "essaie de recharger", "laisse moi voir", "trop drôle 😂", "pas encore",
+    "@lou tu m'entends", "une dernière partie !", "le bus a du retard", "on a gagné !!",
+    "ouiii", "bof", "aïe", "carrément"
+  ],
+  "persian": [
+    "جا هست؟", "صفحه قفل شد", "صدا رو کم کن", "اشتباه کردم",
+    "میکروفنت خاموشه", "جمعه می‌بینمت", "کدوم رنگ بهتره؟", "برام جا نگه دار",
+    "اتاق رو اشتباهی اومدم", "لینک رو دوباره بفرست", "نتم قطع شد", "به نظرم خوبه",
+    "نگران نباش", "برم یه چیزی بخورم", "خندم گرفت", "گربه کجا رفت؟",
+    "مرسی که صبر کردی", "خیلی کنده", "ارزش داره؟", "کی رانندگی می‌کنه",
+    "یه بار دیگه امتحان کن", "بذار ببینم", "وای چقدر خنده‌دار بود 😂", "هنوز نه",
+    "@ali صدامو داری", "یه دست دیگه!", "اتوبوس دیر میاد", "بردیم!!",
+    "چشم حتما", "حتماً میام", "ایول بابا", "باششششه"
+  ],
+  "mixed": [
+    "viens play with us", "I forgot mon sac", "از اینجا turn left", "you look عالی",
+    "attends من میام", "بیا chez moi", "not now je travaille", "c'est my turn"
+  ],
+  "ambiguous": ["Sam", "Max", "Rio", "uh", "menu", "piano", "solo duo", "studio photo"],
+  "non_linguistic": ["🫶🌙", "3:45", "..?!", "@sky_17", "https://example.net/room/7", "💯💯", "۴۲٪", "<3"],
+  "shorthand": ["gg ez", "afk brb", "rofl", "lmao gg", "ty wp", "np gl", "omg lol", "mdr 😂"],
+  "possible_transliteration": [
+    "koja miri", "emshab miay?", "farda mibinamet", "chetori doostam",
+    "delam tang shode", "bacheha kojayin", "khodafez azizam", "chi kar mikoni"
+  ],
+  "unsupported": [
+    "buenas tardes a todos", "ich komme gleich", "muito obrigado", "كيف حالكم اليوم",
+    "هل تسمعني", "お疲れ様です", "давай поиграем", "ci vediamo domani"
+  ],
+  "unknown": ["qwpzxn", "bxxplq", "djkslf", "fxzqr", "zzzqqp", "zxvmnb", "qvfkkw", "pqzyxz"]
+}
