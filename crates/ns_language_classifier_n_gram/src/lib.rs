@@ -25,14 +25,14 @@ impl Model {
                 continue;
             }
             let length = w.chars().count();
-            let is_romanized = self.romanized.binary_search(&w).is_ok();
+            let is_romanized = self.weights.is_romanized(w);
             if is_romanized {
                 romanized += 1;
             }
             if NEUTRAL.contains(&w) || length == 1 && w.chars().all(|c| c.script() == Script::Latin)
             {
                 neutral += 1;
-            } else if self.unsupported.binary_search(&w).is_ok()
+            } else if self.weights.is_unsupported(w)
                 || w.chars().any(|c| {
                     !matches!(
                         c.script(),
@@ -44,7 +44,7 @@ impl Model {
             } else if let Some(lang) = self.vote(w) {
                 votes[lang] += 1;
                 has_long_vote |= length > 2;
-            } else if self.knows(w) || is_romanized || length <= 3 {
+            } else if self.weights.languages_for(w).is_some() || is_romanized || length <= 3 {
                 neutral += 1;
             }
         }

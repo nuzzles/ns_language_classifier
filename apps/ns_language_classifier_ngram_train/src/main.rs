@@ -6,7 +6,7 @@ use std::path::PathBuf;
 #[derive(Debug, Parser)]
 #[command(version)]
 struct Args {
-    /// Write Rust lookup tables here instead of updating the shared model.
+    /// Write the binary weights here instead of updating the shared model.
     #[arg(short, long, default_value = WEIGHTS, hide_default_value = true)]
     output: PathBuf,
 }

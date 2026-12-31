@@ -1,7 +1,9 @@
 //! Score words using the vocabulary and n-gram counts from the trainer.
 use ns_languages::features::{grams, tokens};
 use ns_languages::{LANGUAGES, Language};
+use ns_ngram_weights::ArchivedWeights;
 use serde::{Deserialize, Serialize};
+use std::sync::LazyLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -33,30 +35,16 @@ pub struct Trigram {
 }
 
 pub struct Model {
-    vocabulary: &'static [(&'static str, [bool; LANGUAGES.len()])],
-    counts: &'static [([char; 4], [u32; LANGUAGES.len()])],
-    pub(super) unsupported: &'static [&'static str],
-    pub(super) romanized: &'static [&'static str],
+    pub(super) weights: &'static ArchivedWeights,
 }
 
-/// Ready to use without allocating or training at startup.
-pub static MODEL: Model = include!("../weights.rs");
+/// Both the CLI and WASM embed the same file. Validate it on first use.
+pub static MODEL: LazyLock<Model> = LazyLock::new(|| Model {
+    weights: ArchivedWeights::read(include_bytes!("../ngram.bin"))
+        .expect("invalid n-gram weights, regenerate with pnpm train"),
+});
 
 impl Model {
-    fn counts_for(&self, key: [char; 4]) -> Option<[u32; LANGUAGES.len()]> {
-        self.counts
-            .binary_search_by_key(&key, |(gram, _)| *gram)
-            .ok()
-            .map(|i| self.counts[i].1)
-    }
-
-    fn languages_for(&self, word: &str) -> Option<[bool; LANGUAGES.len()]> {
-        self.vocabulary
-            .binary_search_by_key(&word, |(entry, _)| *entry)
-            .ok()
-            .map(|i| self.vocabulary[i].1)
-    }
-
     /// Inspect interior trigrams, in reading order, using the actual training counts.
     pub fn trigrams(&self, text: &str, limit: usize) -> Vec<Trigram> {
         let mut result = Vec::new();
@@ -65,7 +53,7 @@ impl Model {
                 if n == 3 && key[0] != '^' && key[2] != '$' && result.len() < limit {
                     result.push(Trigram {
                         text: key[..3].iter().collect(),
-                        counts: self.counts_for(key).unwrap_or_default(),
+                        counts: self.weights.counts_for(key).unwrap_or_default(),
                     });
                 }
             });
@@ -76,15 +64,11 @@ impl Model {
         result
     }
 
-    pub(super) fn knows(&self, word: &str) -> bool {
-        self.languages_for(word).is_some()
-    }
-
     /// For each fragment, split its weight among languages by training count.
     /// A longer match carries more information, so a four-gram earns three
     /// points, a trigram two, and a bigram one.
     pub(super) fn vote(&self, word: &str) -> Option<usize> {
-        let seen = self.languages_for(word);
+        let seen = self.weights.languages_for(word);
         if let Some(matches) = seen {
             // A word shared by multiple vocabularies is weak evidence.
             if matches.iter().filter(|&&v| v).count() > 1 {
@@ -98,7 +82,7 @@ impl Model {
         grams(word, |key, n| {
             let weight = (n - 1) as f32;
             total += weight;
-            if let Some(counts) = self.counts_for(key) {
+            if let Some(counts) = self.weights.counts_for(key) {
                 let sum = counts.iter().sum::<u32>() as f32;
                 for (score, count) in scores.iter_mut().zip(counts) {
                     *score += weight * count as f32 / sum;

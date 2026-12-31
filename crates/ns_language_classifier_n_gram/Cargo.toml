@@ -7,5 +7,6 @@ publish.workspace = true
 
 [dependencies]
 ns_languages.workspace = true
+ns_ngram_weights.workspace = true
 serde.workspace = true
 unicode-script = "0.5"
