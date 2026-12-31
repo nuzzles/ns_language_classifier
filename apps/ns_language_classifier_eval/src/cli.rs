@@ -9,9 +9,13 @@ pub struct Args {
     #[arg(conflicts_with = "holdout")]
     pub path: Option<PathBuf>,
 
-    /// Use the independent synthetic chat set.
+    /// Use the retired 152-message regression set.
     #[arg(long)]
     pub holdout: bool,
+
+    /// Export grouped results without text for calibration and browser reports.
+    #[arg(long)]
+    pub counts: Option<PathBuf>,
 
     /// Compare the count model with a Burn-trained coefficient file.
     #[arg(long)]

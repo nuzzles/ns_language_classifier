@@ -23,6 +23,7 @@ jobs:
           persist-credentials: false
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all --check
+      - run: python3 -B -m unittest discover -s scripts
       - run: cargo clippy --workspace --locked --all-targets --features ns_language_classifier_eval/references -- -D warnings
       # The trainer tests compare the checked-in archive with a fresh in-memory build.
       - run: cargo test --workspace --locked --features ns_language_classifier_eval/references

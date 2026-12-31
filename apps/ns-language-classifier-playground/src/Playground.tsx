@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import type { Language } from "ns-language-classifier/policy";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ChartNoAxesColumn, ListChecks, SquareTerminal } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Github } from "./components/Github";
 import { Loading } from "./Loading";
 import { Chat, defaultMessage } from "./Chat";
 import { Comparison } from "./Comparison";
-import { Evaluation } from "./Evaluation";
+import type { EvalDataset } from "./Evaluation";
 import { useDetectors, type ReadyEntry } from "./detectors";
 import type { Dataset } from "./evaluate";
+
+const Evaluation = lazy(() => import("./Evaluation").then(module => ({ default: module.Evaluation })));
 
 function currentView() {
   const params = new URLSearchParams(location.search);
@@ -20,7 +23,9 @@ export function Playground() {
   const { entries, retry } = useDetectors();
   const [active, setActive] = useState<string>(currentView);
   const [message, setMessage] = useState(defaultMessage);
-  const [dataset, setDataset] = useState<Dataset>("holdout");
+  const [target, setTarget] = useState<Language>("french");
+  const [dataset, setDataset] = useState<Dataset>("challenge");
+  const [evalDataset, setEvalDataset] = useState<EvalDataset>("challenge");
   useEffect(() => {
     const restore = () => setActive(currentView());
     window.addEventListener("popstate", restore);
@@ -63,13 +68,15 @@ export function Playground() {
 
       <div className="shell py-3 sm:py-5">
         <TabsContent value="playground">
-          <Chat entries={entries} message={message} setMessage={setMessage} />
+          <Chat target={target} setTarget={setTarget} entries={entries} message={message} setMessage={setMessage} />
         </TabsContent>
         <TabsContent value="comparison">
           <Comparison {...report} />
         </TabsContent>
         <TabsContent value="evaluation">
-          <Evaluation {...report} />
+          <Suspense fallback={<p role="status">Loading evaluation…</p>}>
+            <Evaluation entries={entries} dataset={evalDataset} setDataset={setEvalDataset} target={target} setTarget={setTarget} />
+          </Suspense>
         </TabsContent>
       </div>
     </Tabs>

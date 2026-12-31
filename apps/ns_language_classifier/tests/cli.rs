@@ -22,3 +22,20 @@ fn double_dash_treats_flags_as_chat_text() {
     assert!(run(&["--help"]).contains("stdin"));
     assert_eq!(run(&["--", "--help"]).trim(), classifier::predict("--help"));
 }
+
+#[test]
+fn french_learner() {
+    for (message, expected) in [
+        ("bonjour", "allow"),
+        ("hello", "block"),
+        ("gg wp", "allow"),
+        ("😂", "allow"),
+        ("salam khoobi", "block"),
+        ("Je suis very tired", "review"),
+        ("hola amigo", "review"),
+    ] {
+        let output: serde_json::Value =
+            serde_json::from_str(&run(&["--target", "fr", message])).unwrap();
+        assert_eq!(output["decision"], expected, "{message}");
+    }
+}

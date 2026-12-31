@@ -1,72 +1,104 @@
+import { decide, languages, type Decision, type Label, type Language, type Calibration } from "ns-language-classifier/policy";
 import development from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
 import holdout from "../../ns_language_classifier_eval/holdout.json" with { type: "json" };
+import challenge from "../../ns_language_classifier_eval/challenge.json" with { type: "json" };
+import labels from "../../ns_language_classifier_eval/labels.json" with { type: "json" };
 
-const datasets = { development, holdout };
+export const datasets = { challenge, holdout, development };
 export type Dataset = keyof typeof datasets;
+type Predictor = { predict(text: string): { label: Label; calibration: Calibration | null } };
+const expectedLabels = labels as Record<keyof typeof development, Label>;
 
-type Predictor = { predict(text: string): { label: string } };
-const languages = ["english", "french", "persian"];
+// Large public datasets use native counts. Only the small chat sets contain text.
+export type Row = {
+  text?: string;
+  count: number;
+  length: number;
+  expected: Label;
+  predicted: Label;
+  calibration: Calibration | null;
+};
 
-export function evaluate(model: Predictor, dataset: Dataset = "development") {
+export function predictions(model: Predictor, dataset: Dataset): Row[] {
   const cases = datasets[dataset];
-  const results = Object.entries(cases).flatMap(([expected, messages]) =>
-    messages.map(text => ({
-      text, expected,
-      predicted: model.predict(text).label,
-      length: Array.from(text).length,
-    })),
+  return (Object.keys(cases) as Array<keyof typeof cases>).flatMap(key =>
+    cases[key].map(text => {
+      const { label, calibration } = model.predict(text);
+      const n = Array.from(text).length;
+      return { text, expected: expectedLabels[key], predicted: label, calibration,
+        length: n <= 4 ? 0 : n <= 12 ? 1 : 2, count: 1 };
+    }),
   );
-
-  const hits = results.filter(r => r.expected === r.predicted);
-  const labels = Object.keys(cases).map(label => {
-    const correct = hits.filter(r => r.expected === label).length;
-    const expected = results.filter(r => r.expected === label).length;
-    const predicted = results.filter(r => r.predicted === label).length;
-    return {
-      label, correct, expected,
-      precision: predicted ? correct / predicted : 0,
-      recall: expected ? correct / expected : 0,
-      f1: correct ? 2 * correct / (expected + predicted) : 0,
-    };
-  });
-
-  // Match the Rust evaluator's character ranges, including spaces and emoji.
-  const ranges = [
-    { name: "0–4", min: 0, max: 4 },
-    { name: "5–12", min: 5, max: 12 },
-    { name: "13+", min: 13, max: Infinity },
-  ];
-  const lengths = ranges.map(({ name, min, max }) => {
-    const group = results.filter(r => r.length >= min && r.length <= max);
-    return { name, correct: group.filter(r => r.expected === r.predicted).length, total: group.length };
-  });
-  const hints = results.filter(r => languages.includes(r.predicted));
-  const mistakes = results.filter(r => r.expected !== r.predicted);
-  const single = results.filter(r => languages.includes(r.expected));
-  const misses = single.filter(r => r.predicted !== r.expected);
-  const wrongLanguage = misses.filter(r => languages.includes(r.predicted)).length;
-  const singleAsMixed = misses.filter(r => r.predicted === "mixed").length;
-  const abstained = misses.filter(r => r.predicted === "unknown" || r.predicted === "ambiguous").length;
-  const mixed = results.filter(r => r.predicted === "mixed");
-  return {
-    correct: hits.length, total: results.length, labels, lengths, mistakes,
-    offered: hints.length, wrongHints: hints.filter(r => r.expected !== r.predicted).length,
-    singleLanguage: single.length, wrongLanguage, singleAsMixed, abstained,
-    other: misses.length - wrongLanguage - singleAsMixed - abstained,
-    falseMixed: mixed.filter(r => r.expected !== "mixed").length, predictedMixed: mixed.length,
-  };
 }
 
+export function count(rows: Row[]) {
+  return rows.reduce((sum, row) => sum + row.count, 0);
+}
 
-// A single prediction is often shorter than the browser's clock resolution.
-// Measure complete passes over the whole dataset after warming up once.
-export function warmAverage(model: Predictor, dataset: Dataset) {
-  const texts = Object.values(datasets[dataset]).flat();
-  for (const text of texts) model.predict(text);
-  const passes = 10;
-  const start = performance.now();
-  for (let pass = 0; pass < passes; pass++) {
-    for (const text of texts) model.predict(text);
+// The dataset supplies the known answer. Only model predictions need a score.
+function expectedDecision(label: Label, target: Language): Decision {
+  switch (label.kind) {
+    case "language":
+    case "transliteration":
+      return label.value === target ? "allow" : "block";
+    case "unintelligible":
+      return "allow";
+    case "unknown":
+    case "ambiguous":
+      return "review";
   }
-  return 1000 * (performance.now() - start) / (passes * texts.length);
+}
+
+export function evaluate(messages: Row[], target: Language) {
+  const results = messages.map(row => {
+    const input = { label: row.predicted, calibration: row.calibration };
+    return {
+      ...row, wanted: expectedDecision(row.expected, target), actual: decide(input, target),
+      allTargets: languages.every(lang => expectedDecision(row.expected, lang) === decide(input, lang)),
+    };
+  });
+  const total = count(results);
+  const mistakes = results.filter(r => r.wanted !== r.actual);
+  const decisions = (["allow", "block", "review"] as const).map(action => {
+    const correct = count(results.filter(r => r.wanted === action && r.actual === action));
+    const expected = count(results.filter(r => r.wanted === action));
+    const predicted = count(results.filter(r => r.actual === action));
+    return {
+      action, correct, expected, predicted,
+      precision: predicted ? correct / predicted : null,
+      recall: expected ? correct / expected : null,
+      f1: expected + predicted ? 2 * correct / (expected + predicted) : null,
+    };
+  });
+  const lengths = ["0–4", "5–12", "13+"].map((name, i) => {
+    const group = results.filter(r => r.length === i);
+    return { name, correct: count(group.filter(r => r.wanted === r.actual)), total: count(group) };
+  });
+  const local = total - decisions[2].predicted;
+  const localCorrect = decisions[0].correct + decisions[1].correct;
+  const eligible = total - decisions[2].expected;
+  const reliability = [0, 9000, 9500, 9900].map((min, i, bins) => {
+    const max = bins[i + 1] ?? 10001;
+    const group = results.filter(r => r.calibration && r.calibration.confidence >= min && r.calibration.confidence < max);
+    const n = count(group);
+    const sum = group.reduce((s, r) => s + r.count * r.calibration!.confidence, 0);
+    const correct = count(group.filter(r =>
+      (r.expected.kind === "language" || r.expected.kind === "transliteration") && r.expected.value === r.predicted.value));
+    return { min, n, estimated: n ? sum / n / 10000 : null, observed: n ? correct / n : null };
+  }).filter(bucket => bucket.n > 0);
+  return {
+    correct: total - count(mistakes), total, decisions, lengths, mistakes, reliability,
+    eligibleAccuracy: eligible ? localCorrect / eligible : null,
+    local, localCorrect, localAccuracy: local ? localCorrect / local : null,
+    blockPrecision: decisions[1].precision, coverage: local / total,
+    exact: count(results.filter(r => r.expected.kind === r.predicted.kind && r.expected.value === r.predicted.value)),
+    allTargets: count(results.filter(r => r.allTargets)),
+    otherTargetMisses: results.filter(r => !r.allTargets && r.actual === r.wanted),
+    falseBlocks: count(mistakes.filter(r => r.actual === "block")),
+    wrongLanguageAllowed: count(mistakes.filter(r => r.wanted === "block" && r.actual === "allow")),
+    reviews: total - local,
+    deferred: count(results.filter(r => r.actual === "review" && r.predicted.kind === "language")),
+    extraReviews: count(mistakes.filter(r => r.actual === "review")),
+    skippedReviews: count(mistakes.filter(r => r.wanted === "review")),
+  };
 }

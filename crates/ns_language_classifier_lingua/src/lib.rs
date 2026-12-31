@@ -2,10 +2,7 @@
 use lingua::{Language as Lingua, LanguageDetector, LanguageDetectorBuilder};
 use ns_language_classifier_chat::{self as chat, Prediction, Vote};
 use ns_languages::Language;
-#[cfg(target_arch = "wasm32")]
-use wasm_bindgen::prelude::*;
 
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 pub struct Detector(LanguageDetector);
 
 impl Detector {
@@ -14,7 +11,7 @@ impl Detector {
     }
 
     pub fn predict_chat(&self, text: &str) -> Prediction {
-        chat::predict(text, |word| {
+        chat::predict(chat::Detector::Lingua, text, |word| {
             let ranked = self.0.compute_language_confidence_values(word);
             // Short words have few distinctive fragments. Require stronger evidence.
             let minimum = if word.chars().count() <= 3 {
@@ -55,19 +52,29 @@ impl Default for Detector {
 }
 
 #[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-impl Detector {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Detector {
-        Self::default()
-    }
+mod browser {
+    use super::{Detector as Model, Prediction};
+    use std::sync::LazyLock;
+    use tsify::{Ts, Tsify};
+    use wasm_bindgen::prelude::*;
 
-    #[wasm_bindgen(js_name = predict_chat)]
-    pub fn chat_json(&self, text: &str) -> String {
-        self.predict_chat(text).json()
-    }
+    #[wasm_bindgen]
+    pub struct LinguaClassifier(&'static Model);
 
-    pub fn predict(&self, text: &str) -> Option<String> {
-        self.detect(text).map(|lang| lang.code().into())
+    #[wasm_bindgen]
+    impl LinguaClassifier {
+        #[wasm_bindgen(constructor)]
+        pub fn new() -> Self {
+            static MODEL: LazyLock<Model> = LazyLock::new(Model::default);
+            Self(&MODEL)
+        }
+
+        pub fn predict(&self, text: &str) -> Result<Ts<Prediction>, JsError> {
+            Ok(self.0.predict_chat(text).into_ts()?)
+        }
+
+        pub fn detect(&self, text: &str) -> Option<String> {
+            self.0.detect(text).map(|lang| lang.code().into())
+        }
     }
 }

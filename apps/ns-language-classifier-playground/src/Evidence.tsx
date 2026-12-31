@@ -1,35 +1,51 @@
+import { decide, languages, type Language } from "ns-language-classifier/policy";
 import type { Prediction, Trigram } from "ns-language-classifier";
 import { Fragment, useState } from "react";
 import type { Detector } from "./detectors";
-import { displayName } from "./displayName";
+import { displayName, title } from "./displayName";
 
-const languages = ["English", "French", "Persian"];
+const languageNames = languages.map(title);
 const explanations: Record<string, string> = {
-  possible_transliteration: "Several words resemble Persian written with Latin letters.",
-  unknown: "There’s too little evidence to identify the message.",
-  unsupported: "The script or vocabulary suggests another language.",
+  transliteration: "Several words resemble Persian written with Latin letters.",
+  unknown_language: "There’s too little evidence to identify the message.",
+  unsupported_language: "The script or vocabulary suggests another language.",
   non_linguistic: "No words remain after filtering links, mentions, numbers and symbols.",
   shorthand: "All the words are common chat abbreviations.",
-  ambiguous: "There’s too little distinctive text. Try adding a few words.",
-  mixed: "Different words point to different languages.",
+  ambiguous_text: "There’s too little distinctive text. Try adding a few words.",
+  mixed_text: "Different words point to different languages.",
 };
 
-export function Evidence({ model, text, prediction, time }: {
+export function Evidence({ model, text, prediction, time, target }: {
+  target: Language;
   model: Detector;
   text: string;
   prediction: Prediction;
   time: string;
 }) {
+  const { label } = prediction;
+  const action = decide(prediction, target);
+  const candidate = label.value === target ? "allow" : "block";
+  const score = prediction.calibration;
+  const minimum = score?.[candidate] ?? null;
+  const explanation = explanations[label.kind === "transliteration" ? label.kind : label.value];
   const grams = model.trigrams?.(text) ?? [];
   return (
     <>
       <section className="panel p-4">
         <p className="mb-4 max-h-28 overflow-auto whitespace-pre-wrap wrap-anywhere" dir="auto">{text}</p>
         <div className="flex items-center justify-between gap-2">
-          <span className="label" data-label={prediction.label}>{displayName(prediction.label)}</span>
+          <span className="label" data-label={label.value}>{displayName(prediction.label)}</span>
           <span className="font-mono text-xs text-muted-foreground">{time}</span>
         </div>
-        {explanations[prediction.label] && <p className="note mt-3">{explanations[prediction.label]}</p>}
+        <p className="mt-3 text-sm" data-action={action}>
+          {action === "block" ? "Block · Please write in " + title(target) + "." :
+            action === "review" ? "Review · Check with the translation service." : "Allow · Ready to send"}
+        </p>
+        {score && <p className="note mt-2">
+          Language confidence {(score.confidence / 100).toFixed(2)}% · {score.samples.toLocaleString()} calibration examples
+          <br />{title(candidate)} threshold {minimum === null ? "disabled" : (minimum / 100).toFixed(2) + "%"}
+        </p>}
+        {explanation && <p className="note mt-1">{explanation}</p>}
       </section>
       <WordVotes prediction={prediction} />
       {grams.length > 0 && <Trigrams key={text} grams={grams} />}
@@ -44,7 +60,7 @@ function WordVotes({ prediction }: { prediction: Prediction }) {
     <section>
       <h2>Word votes</h2>
       <div id="votes">
-        {languages.map((name, i) => {
+        {languageNames.map((name, i) => {
           const votes = prediction.votes[i];
           const width = words ? `${100 * votes / words}%` : "0%";
           return (
@@ -74,7 +90,7 @@ function Trigrams({ grams }: { grams: Trigram[] }) {
         ))}
       </div>
       <p id="counts" aria-live="polite">
-        {languages.map((name, i) => `${name} ${grams[selected].counts[i]}`).join("  ·  ")}
+        {languageNames.map((name, i) => `${name} ${grams[selected].counts[i]}`).join("  ·  ")}
       </p>
     </section>
   );

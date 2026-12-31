@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { loadClassifier } from "ns-language-classifier/loader";
+import { decide, languages, loadClassifier } from "ns-language-classifier/loader";
 
 const wasm = await readFile(new URL("../dist/classifier_bg.wasm", import.meta.url));
 const weights = await readFile(new URL(import.meta.resolve("ns-language-classifier-weights/ngram.bin")));
@@ -23,23 +23,15 @@ test("the trainer's output ships separately from the WASM binary", async () => {
   assert.equal(wasm.includes(weights), false);
 });
 
-test("loading new weights reuses WASM without reporting the original work twice", async () => {
-  const { timings } = await loadClassifier({ ...assets, weightsUrl: assets.weightsUrl + "#v2" });
-  assert.equal(timings.wasmBytes, wasm.byteLength);
-  assert.equal(timings.wasmReused, true);
-  assert.equal(timings.wasmNetwork, undefined);
-  assert.equal(timings.compileMs, 0);
-  assert.equal(timings.instantiateMs, 0);
-});
-
-test("bad weights fail without replacing an existing classifier", async () => {
-  await assert.rejects(loadClassifier({ ...assets, weightsUrl: "data:,invalid" }), /Invalid n-gram/);
-  assert.equal(model.predict("Bonjour").label, "french");
+test("a second weights URL cannot replace a ready model", async () => {
+  await assert.rejects(loadClassifier({ ...assets, weightsUrl: "data:,invalid" }), /different assets/);
+  assert.equal(await loadClassifier(assets), model);
+  assert.deepEqual(model.predict("Bonjour").label, { kind: "language", value: "french" });
 });
 
 test("WASM and the Rust CLI agree on every evaluation message", async () => {
   const messages = [];
-  for (const file of ["cases.json", "holdout.json"]) {
+  for (const file of ["cases.json", "holdout.json", "challenge.json"]) {
     const cases = new URL(`../../../apps/ns_language_classifier_eval/${file}`, import.meta.url);
     messages.push(...Object.values(JSON.parse(await readFile(cases, "utf8"))).flat());
   }
@@ -48,7 +40,16 @@ test("WASM and the Rust CLI agree on every evaluation message", async () => {
     encoding: "utf8",
   });
   const expected = output.trim().split("\n").map(line => JSON.parse(line));
-  assert.deepEqual(messages.map(text => model.predictChat(text)), expected);
+  const predictions = messages.map(text => model.predictChat(text));
+  assert.deepEqual(predictions, expected);
+  assert.deepEqual(languages, model.languages);
+  for (const [target, code] of Object.entries({ english: "en", french: "fr", persian: "fa" })) {
+    const decisions = execFileSync("cargo", ["run", "--locked", "--quiet", "-p", "ns_language_classifier", "--", "--target", code], {
+      input: messages.join("\n") + "\n", encoding: "utf8",
+    });
+    assert.deepEqual(predictions.map(p => decide(p, target)),
+      decisions.trim().split("\n").map(line => JSON.parse(line).decision));
+  }
 });
 
 test("votes and trigram counts follow the language list", () => {

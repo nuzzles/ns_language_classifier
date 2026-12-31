@@ -4,21 +4,29 @@
   "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",
+  "imports": {
+    "#classifier-types": "./dist/classifier.js"
+  },
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./policy": { "types": "./dist/policy.d.ts", "default": "./dist/policy.js" },
     "./runtime": { "types": "./dist/runtime.d.ts", "default": "./dist/runtime.js" },
     "./loader": { "types": "./dist/loader.d.ts", "default": "./dist/loader.js" },
+    "./wasm": { "types": "./dist/wasm.d.ts", "default": "./dist/wasm.js" },
     "./classifier_bg.wasm": "./dist/classifier_bg.wasm"
   },
   "files": [
     "dist/index.js", "dist/index.d.ts",
     "dist/assets.js", "dist/assets.d.ts",
+    "dist/policy.js", "dist/policy.d.ts",
     "dist/runtime.js", "dist/runtime.d.ts",
+    "dist/wasm.js", "dist/wasm.d.ts",
     "dist/loader.js", "dist/loader.d.ts",
-    "dist/classifier.js", "dist/classifier_bg.wasm"
+    "dist/languages.js", "dist/languages.d.ts",
+    "dist/classifier.js", "dist/classifier.d.ts", "dist/classifier_bg.wasm", "dist/CREDITS.txt"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "node languages.mjs && tsc && cp ../../training-data/CREDITS.txt dist/",
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.js"
   },

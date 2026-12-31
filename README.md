@@ -2,8 +2,9 @@
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
-Compare how five classifier modes handle Netspeak chat. Each returns one of
-ten labels, including mixed languages, shorthand and ambiguous messages.
+A toy for rating whether a chat message is in the intended learner's language, another language, or if additional review from a bigger model is required.
+
+There is a playground which shows five classifiers, two of which are Netspeak models. Choose a learning language to see which messages each model would allow, block or send for review.
 
 [Playground](https://nuzzles.github.io/ns_language_classifier/) · [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) · [Eval](https://nuzzles.github.io/ns_language_classifier/?evaluation) · [Roadmap](ROADMAP.md)
 

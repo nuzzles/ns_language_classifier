@@ -1,7 +1,20 @@
-export function displayName(label: string) {
-  if (label === "possible_transliteration") return "Possible transliterated Persian";
-  if (label === "mixed") return "Mixed languages";
-  if (label === "unsupported") return "Unsupported language";
-  if (label === "non_linguistic") return "Non-linguistic";
-  return label[0].toUpperCase() + label.slice(1);
+import type { Label } from "ns-language-classifier/policy";
+
+export function title(text: string) {
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+const reasons = {
+  mixed_text: "Mixed languages",
+  ambiguous_text: "Ambiguous text",
+  non_linguistic: "Non-linguistic",
+  shorthand: "Shorthand",
+  unsupported_language: "Unsupported language",
+  unknown_language: "Unknown language",
+};
+
+export function displayName(label: Label) {
+  if (label.kind === "transliteration") return title(label.value) + " (transliterated)";
+  if (label.kind === "language") return title(label.value);
+  return reasons[label.value];
 }

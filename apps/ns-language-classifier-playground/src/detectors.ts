@@ -19,7 +19,7 @@ export const names: Record<Id, string> = {
 };
 
 export const descriptions: Record<Id, string> = {
-  classifier: "Counts character fragments and combines word votes with chat rules.",
+  classifier: "Looks up known words and scores unfamiliar words by their character fragments.",
   linear: "Adds the scores Burn learned for each character fragment.",
   lingua: "Uses Lingua’s English, French and Persian language models.",
   fasttext: "Checks each word against 176 languages and uses the message to resolve short words.",

@@ -1,6 +1,6 @@
 //! Train the n-gram model independently of the classifier that consumes it.
 use ns_languages::features::{grams, tokens};
-use ns_languages::{LANGUAGES, ROMANIZED_PERSIAN, UNSUPPORTED_WORDS};
+use ns_languages::{CONTRAST, LANGUAGES, ROMANIZED_PERSIAN, UNSUPPORTED_WORDS};
 use ns_ngram_weights::{FORMAT, Weights};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -33,9 +33,14 @@ pub fn train() -> Weights {
     // Keep the keys in order so the classifier can search the file directly.
     Weights {
         format: FORMAT,
+        context: ns_languages::CONTEXT.to_vec(),
         vocabulary: vocabulary.into_iter().collect(),
         counts: counts.into_iter().collect(),
-        unsupported: word_list(UNSUPPORTED_WORDS),
+        unsupported: tokens(UNSUPPORTED_WORDS)
+            .chain(CONTRAST.lines().map(str::to_owned))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect(),
         romanized: word_list(ROMANIZED_PERSIAN),
     }
 }

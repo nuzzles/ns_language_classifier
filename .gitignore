@@ -4,3 +4,4 @@ dist/
 *.tgz
 /apps/ns-language-classifier-playground/public/ns-language-classifier/
 .DS_Store
+__pycache__/

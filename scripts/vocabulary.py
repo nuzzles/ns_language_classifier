@@ -1,6 +1,6 @@
 """Build the three word lists used by the Rust classifier.
 
-See training-data/SOURCES.md for the Tatoeba snapshots and their licenses.
+See training-data/README.md for the Tatoeba snapshots and their licenses.
 Rust later counts character n-grams in the resulting words.
 """
 
@@ -18,7 +18,25 @@ ARCHIVES = {
     "eng": "5f618742ccf2485934b2f56573d6b4f61bc7a6ccc6e87e0c12ddb6a47f554cfa",
     "fra": "6a186386a4c6c2356a57a27946a60ea659c99758ceb52debeb84991ce0672659",
 }
+# Use the same language codes as the Rust CLI for all local files.
+CODES = {"eng": "en", "fra": "fr", "pes": "fa"}
 DATA = Path(__file__).resolve().parents[1] / "training-data"
+CHAT = DATA / "curated/chat"
+RULES = DATA / "curated/rules"
+GENERATED = DATA / "generated"
+TATOEBA = GENERATED / "tatoeba"
+MASSIVE_WORDS = GENERATED / "massive"
+GENERATED_RULES = GENERATED / "rules"
+
+
+def read_words(path: Path) -> set[str]:
+    return set(path.read_text(encoding="utf-8").split())
+
+
+def save_words(path: Path, words) -> None:
+    """Preserve the caller's order, either frequency rank or alphabetical."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(w + "\n" for w in words), encoding="utf-8")
 
 
 def persian_words(sentence: str) -> list[str]:
@@ -43,7 +61,11 @@ Contributors from the source export
 
 """
     names = textwrap.fill(", ".join(sorted(authors)), width=80, break_long_words=False)
-    (DATA / "CREDITS.txt").write_text(notice + names + "\n", encoding="utf-8")
+    # Only the Tatoeba contributor list changes with this export.
+    credits = DATA / "CREDITS.txt"
+    marker = "\nConversational vocabulary\n"
+    other_sources = credits.read_text(encoding="utf-8").split(marker, 1)[1]
+    credits.write_text(notice + names + "\n" + marker + other_sources, encoding="utf-8")
 
 
 def extract(directory: Path) -> None:
@@ -79,7 +101,7 @@ def extract(directory: Path) -> None:
         # Rank by frequency, breaking ties alphabetically for a stable list.
         # Only the words go into the model, so each appears once in the file.
         words = sorted(counts, key=lambda word: (-counts[word], word))[:3000]
-        (DATA / f"{lang}.txt").write_text("\n".join(words) + "\n", encoding="utf-8")
+        save_words(TATOEBA / f"{CODES[lang]}.txt", words)
 
 
 if __name__ == "__main__":

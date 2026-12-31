@@ -1,0 +1,27 @@
+{
+  "english": [
+    "can we queue together", "wait up im behind", "got room for two?", "the lobby kicked me", "nice save dude",
+    "ur turn now", "nah i'm good", "send me the code", "r u still there", "where'd you spawn",
+    "my sound is gone", "lemme join pls", "we got this", "catch ya later", "that was sooo close",
+    "hold on a sec", "can u see my outfit", "oops i fell again", "lost my streak 😭", "keep going without me"
+  ],
+  "french": [
+    "on fait équipe ?", "attends je te suis", "y a encore de la place", "le jeu m'a viré", "bien joué frérot",
+    "c'est ton tour", "nan ça ira", "envoie le code", "t'es encore ici", "tu réapparais où",
+    "j'ai plus de son", "laisse moi entrer stp", "on va y arriver", "à toute à l'heure", "c'était chaud",
+    "bouge pas une seconde", "tu vois ma tenue", "mince je suis tombé", "j'ai perdu ma série 😭", "continuez sans moi"
+  ],
+  "persian": [
+    "با من هم تیمی میشی؟", "صبر کن دارم میام", "دو نفر دیگه جا میشن؟", "از بازی افتادم بیرون", "دمت گرم رفیق",
+    "نوبت توئه", "نه ممنونم", "کد رو برام بفرست", "هنوز اینجایی؟", "کجا ظاهر شدی",
+    "صدای بازی قطع شده", "بذار منم بیام", "میتونیم ببریم", "بعدا میبینمت", "خیلی نزدیک بود",
+    "یه لحظه وایسا", "لباسمو میبینی", "باز افتادم پایین", "باختم 😭", "بدون من ادامه بدین"
+  ],
+  "mixed": ["on attend the next round", "i need ton aide", "بیا play together", "je veux بازی کنم", "where is la sortie", "نوبت تو now", "i lost ma clé", "reste ici please"],
+  "ambiguous": ["Nova", "Lina", "radio", "studio", "solo", "pizza", "Milo", "mini golf"],
+  "non_linguistic": ["🏆🎉", "0:02", "🔥🔥!", "@sky_99", "...?!?", "🎮🕹️", "۳۰۰", "(https://example.org/round)"],
+  "shorthand": ["ggs wp", "ptdr 😅", "tqt slt", "brb afk", "lmao 😂", "glhf gg", "tysm!!", "jpp mdr"],
+  "possible_transliteration": ["salam che khabar", "bazi mikoni", "man injam", "bia berim khoone", "khobam to chetori", "kheyli khoob bood", "emrooz vaght dari", "dige nemitonam"],
+  "unsupported": ["vamos a jugar otra vez", "wo seid ihr jetzt", "もう一回やろう", "أين أنتم يا شباب", "zullen we beginnen", "non ti sento più", "posso entrar agora", "bir tur daha"],
+  "unknown": ["qqzxzz", "klpqrt", "xvzzkpq", "ghjghj", "qwxqwx", "kbjvx", "xxzkpq", "vzxvzx"]
+}

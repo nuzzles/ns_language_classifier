@@ -4,22 +4,29 @@ Run `pnpm bench:compression` from the repository root for gzip and Brotli
 sizes in bytes. Add `--wasm-opt` with Binaryen on PATH to compare two compiler
 settings. The script rebuilds release WASM, verifies the checked-in weights,
 round-trips every encoding and compares the optimized modules' predictions
-and trigrams with the original on all 244 messages.
+and trigrams with the original on all 360 synthetic messages.
 
 | Asset | Raw | gzip 9 | Brotli 5 | Brotli 11 |
 | --- | ---: | ---: | ---: | ---: |
-| Weights | 841,959 | 139,149 | 125,120 | 103,179 |
-| Release WASM | 225,396 | 105,733 | 97,510 | 82,440 |
-| WASM with Binaryen -Oz | 219,771 | 105,839 | 97,853 | 82,442 |
-| WASM with Binaryen -O3 | 220,187 | 105,860 | 97,855 | 81,971 |
+| Weights | 2,884,963 | 676,446 | 642,417 | 534,127 |
+| Release WASM | 353,320 | 162,211 | 149,320 | 129,349 |
+| WASM with Binaryen -Oz | 336,193 | 161,598 | 148,405 | 134,104 |
+| WASM with Binaryen -O3 | 337,435 | 161,616 | 148,697 | 132,547 |
 
 These local results use Rust 1.98.1, wasm-pack 0.14.0 and Binaryen 131.
-The two release assets total 1,067,355 bytes raw and 185,619 bytes with
-Brotli 11. That saves 82.6%. The best additional compiler pass saves only
-469 bytes under Brotli 11 and slightly increases the gzip size.
+The N-gram assets total 3,238,283 bytes raw and 663,476 bytes with
+Brotli 11. That saves 79.5%. Both additional compiler passes increased
+the Brotli size.
+
+Burn linear uses 597,067 bytes with Brotli 11. Rounding the 786,432 learned
+coefficients to signed bytes saves 2,359,292 raw bytes after accounting for
+the scale. The 8-bit version made the same validation decisions as the
+higher-precision trials. Both models include word pairs, language switch
+flags and spelling scores in their weight files.
 
 Keep the release build and serve both files with HTTP compression. Browsers
 decompress them automatically and can still stream WASM compilation.
-GitHub Pages chose gzip for both in a request accepting gzip and Brotli.
-The observed response bodies totaled 252,552 bytes. Toolchains, CDN settings
-and cached responses can change the numbers. Check [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) for your session.
+The 1 MB budget applies to one model's compressed WASM and weights.
+The playground fetches all models for comparison, with one shared fastText
+download. The full set totals 9.57 MB at Brotli 11, mostly Lingua.
+Check the actual response sizes in the Comparison detail view.

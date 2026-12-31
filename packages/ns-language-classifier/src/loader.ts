@@ -1,22 +1,12 @@
-import init, { Classifier as WasmClassifier, languages } from "../dist/classifier.js";
+import type { Language, Prediction, Trigram } from "#classifier-types";
+export type { Prediction, Trigram } from "#classifier-types";
+export * from "./policy.js";
+import init, { NetspeakClassifierNgram } from "./wasm.js";
 import { createLoader, type Assets, type LoadTimings } from "./runtime.js";
 export type { Assets, LoadTimings, NetworkTiming } from "./runtime.js";
 
-export interface Prediction {
-  label: string;
-  /** One count per language, in the order of Classifier.languages. */
-  votes: number[];
-  /** Includes words that abstained. */
-  words: number;
-}
-
-export interface Trigram {
-  text: string;
-  counts: number[];
-}
-
 export interface Classifier {
-  languages: string[];
+  languages: Language[];
   timings: LoadTimings;
   predict(text: string): Prediction;
   predictChat(text: string): Prediction;
@@ -30,13 +20,13 @@ export const loadClassifier: (assets?: Assets) => Promise<Classifier> = createLo
   },
   init,
   (bytes): Omit<Classifier, "timings"> => {
-    const model = new WasmClassifier(bytes);
-    const predict = (text: string): Prediction => JSON.parse(model.predict(text));
+    const model = new NetspeakClassifierNgram(bytes);
+    const predict = (text: string): Prediction => model.predict(text);
     return {
-      languages: JSON.parse(languages()),
+      languages: model.languages,
       predict,
       predictChat: predict,
-      trigrams: (text, limit = 16) => JSON.parse(model.trigrams(text, limit)),
+      trigrams: (text, limit = 16) => model.trigrams(text, limit),
     };
   },
 );

@@ -4,12 +4,13 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { brotliCompressSync, brotliDecompressSync, constants, gzipSync, gunzipSync } from "node:zlib";
 import development from "../apps/ns_language_classifier_eval/cases.json" with { type: "json" };
+import challenge from "../apps/ns_language_classifier_eval/challenge.json" with { type: "json" };
 import holdout from "../apps/ns_language_classifier_eval/holdout.json" with { type: "json" };
 
 const dist = new URL("../packages/ns-language-classifier/dist/", import.meta.url);
 const wasm = readFileSync(new URL("classifier_bg.wasm", dist));
 const weights = readFileSync(new URL("../packages/ns-language-classifier-weights/dist/ngram.bin", import.meta.url));
-const messages = [development, holdout].flatMap(set => Object.values(set).flat());
+const messages = [development, holdout, challenge].flatMap(set => Object.values(set).flat());
 
 function measure(name, bytes) {
   const gzip = gzipSync(bytes, { level: 9 });
@@ -26,9 +27,9 @@ function measure(name, bytes) {
 
 async function outputs(bytes, variant) {
   // Each glue module caches its first WASM instance. Isolate the variants.
-  const { initSync, Classifier } = await import(new URL(`classifier.js?${variant}`, dist));
+  const { initSync, NetspeakClassifierNgram } = await import(new URL(`classifier.js?${variant}`, dist));
   initSync({ module: bytes });
-  const model = new Classifier(weights);
+  const model = new NetspeakClassifierNgram(weights);
   try {
     return messages.map(text => [model.predict(text), model.trigrams(text, 16)]);
   } finally {

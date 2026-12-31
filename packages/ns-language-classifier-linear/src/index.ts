@@ -1,6 +1,6 @@
 import { createLoader } from "ns-language-classifier/runtime";
 import type { Prediction } from "ns-language-classifier/loader";
-import init, { Detector } from "../dist/linear.js";
+import init, { NetspeakClassifierLinear } from "./wasm.js";
 
 // predictChat applies Netspeak rules. Keep predict for existing ISO code consumers.
 export const loadClassifier = createLoader(
@@ -10,10 +10,10 @@ export const loadClassifier = createLoader(
   },
   init,
   (bytes) => {
-    const model = new Detector(bytes);
+    const model = new NetspeakClassifierLinear(bytes);
     return {
-      predictChat: (text: string): Prediction => JSON.parse(model.predict_chat(text)),
-      predict: (text: string) => model.predict(text),
+      predictChat: (text: string): Prediction => model.predict(text),
+      predict: (text: string) => model.detect(text),
     };
   },
 );

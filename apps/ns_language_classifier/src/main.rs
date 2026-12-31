@@ -10,13 +10,22 @@ use std::io::{self, BufRead, Write};
 
 fn main() -> io::Result<()> {
     let args = cli::CliArgs::parse();
+    let classify = |text: &str| {
+        let Some(target) = args.target else {
+            return predict(text);
+        };
+        let result = ns_language_classifier_n_gram::MODEL.predict(text);
+        let mut json = serde_json::to_value(&result).unwrap();
+        json["decision"] = serde_json::json!(result.decision(target));
+        json.to_string()
+    };
     let mut output = io::stdout().lock();
     if args.message.is_empty() {
         for line in io::stdin().lock().lines() {
-            writeln!(output, "{}", predict(&line?))?;
+            writeln!(output, "{}", classify(&line?))?;
         }
     } else {
-        writeln!(output, "{}", predict(&args.message.join(" ")))?;
+        writeln!(output, "{}", classify(&args.message.join(" ")))?;
     }
     Ok(())
 }

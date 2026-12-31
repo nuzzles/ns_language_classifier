@@ -3,17 +3,21 @@
 Run the classifier or evaluate it against the bundled examples.
 
 ```sh
-cargo run --locked --release -- "Bonjour, comment ça va ?"
+cargo run --locked --release -- --target fr "Bonjour, comment ça va ?"
 cargo run --locked --release -p ns_language_classifier_eval
 ```
 
-With no arguments, the CLI reads one message per line from standard input.
+Without a message, the CLI reads one message per line from standard input.
+Pass `--target en`, `--target fr` or `--target fa` to add a send decision to
+the JSON prediction. Omit the target to see the label, votes, word count and calibration alone.
+The label is an object with `kind` and `value` fields.
 Use `cargo run -- --help` for options.
 
 ### Training
 
 The CLI, evaluator and browser use the same checked-in weights. After editing
-the word lists in `training-data/`, regenerate the weights with the trainer.
+the [curated vocabulary](../training-data/README.md), refresh any affected
+[generated data](../training-data/README.md#regenerate-the-data) and rebuild the weights.
 
 ```sh
 cargo run --locked -p ns_language_classifier_ngram_train
@@ -26,7 +30,18 @@ in Persian, French gets two thirds of that trigram's score.
 The trainer saves the vocabulary and counts in
 `crates/ns_language_classifier_n_gram/ngram.bin`. Commit it with the word lists.
 The CLI and evaluator embed it with `include_bytes!`. The browser downloads it
-separately. Both use `rkyv` to validate the tables once and search them in memory.
+separately. Both use `rkyv` to validate the count tables and search them in memory.
+The NSGRAM02 archive also carries [the context model](../training-data/README.md#word-pairs-and-competing-spellings).
+Deploy matching weights and WASM together and version their URLs when changing format.
+
+### Browser bindings
+
+`pnpm build:wasm` runs wasm-pack and builds the npm package. The package imports
+its public prediction types from the generated declarations via `#classifier-types`.
+Rust uses `tsify` with `wasm-bindgen` to preserve the Serde label shape and
+nullable confidence fields. The browser receives plain objects. The package
+reads `model.languages` from a temporary n-gram handle at build time so
+menus can use the same vote order before the browser loads a model.
 
 ### Browser playground
 
@@ -39,29 +54,71 @@ data in roughly 16 MB of uncompressed WASM.
 
 [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison)
 shows speed, startup and file sizes. Open a chart row for the timeline and
-download details. Warm times average ten passes over the selected dataset.
-Startup measures wall time from each package's first request and excludes
+download details. Budgets apply per classifier. The playground caps messages at
+280 Unicode code points, matching the public evaluation data. The limit per message is
+one frame at 120 FPS (1000 / 120 ms, displayed as 8.33 ms). Comparison checks
+the slowest prediction in ten warm passes over the selected set plus five
+280-character probes. These extra inputs never affect Eval. The detail view
+includes the mean and p95. Very short calls can fall below clock resolution.
+The main-thread readout checks the combined peak of all five calls against
+the same limit. Game logic and rendering share those 8.33 ms and are excluded
+from the measurement. Load a single classifier ahead of play and profile
+bursts on your slowest target device.
+Move it to a persistent worker if those bursts interfere with rendering.
+
+The compressed limit is 1,000,000 bytes for the WASM and weights together,
+measured with Brotli quality 11 at build time. Actual HTTP encoding varies.
+Comparison grades readings from green at zero through amber at the limit to
+red at twice the limit. Icons use the exact value before rounding. Raw size
+has no limit and uses a relative scale from smallest to largest.
+The 100 ms startup check starts at each package's first request and excludes
 its JavaScript import. Models load concurrently and can compete for bandwidth.
 Cached files can load faster.
 
 [Eval](https://nuzzles.github.io/ns_language_classifier/?evaluation) compares
-all ten chat labels and wrong language hints. Open a row for mistakes,
-precision, recall and F1.
+the [send decisions](comparison.md#send-decisions) for the selected learning
+language. Open a row for errors, precision, recall and F1 by action.
+Changing the learning language reuses the same predictions.
 
 ### Evaluation data
 
-`cases.json` contains 92 examples used to tune the rules. The independent
-`holdout.json` contains 152 new synthetic messages written before comparing
-models. It includes 32 messages per language and eight for each of seven other
-labels. The three languages cover similar situations, including typos, brief
-replies and dropped connections. These examples measure behavior on a small
-balanced set. They do not estimate the distribution of real Netspeak traffic.
+Eval runs the 116 synthetic [game chat cases](../apps/ns_language_classifier_eval/challenge.json)
+in the browser. Development (92) and regression (152) are for debugging.
+The original `--holdout` flag selects the regression set. Custom JSON files
+use the same [group names](../apps/ns_language_classifier_eval/labels.json)
+with an array of messages for each label.
 
-Run `cargo run --locked --release -p ns_language_classifier_eval -- --holdout`.
-Keep the set fixed and out of training, thresholds and model selection. Words
-can recur across sets. Tests check for duplicate messages and overlap with
-development examples. If you tune against these results, collect a fresh set
-before reporting independent accuracy.
+The larger public sets use native snapshots. See [how to interpret the
+scores](comparison.md#chat-results) before comparing datasets. To regenerate
+the confidence profile and snapshots from the repository root, use Python 3.10+,
+Rust, curl and shasum.
+
+```sh
+python3 -B -m unittest discover -s scripts
+./scripts/fit-confidence.sh
+./scripts/benchmark-confidence.sh
+pnpm dev:playground
+```
+
+The first script verifies the source archives, creates disjoint splits, trains
+Burn and uses the existing N-gram weights. It fits the
+[confidence tables](../crates/ns_language_classifier_chat/calibration.json)
+using calibration and validation counts only. Regenerate N-gram weights first if
+the vocabulary changed. Freeze the models and cutoffs before benchmarking.
+
+The second script fetches bounded, checksum-verified subtitle samples and
+evaluates all five modes. It refreshes the four
+`*-counts.json` snapshots in `apps/ns_language_classifier_eval/` and writes
+the challenge counts to `target/evaluation/`. The browser recalculates
+actions from those snapshots for each learning language.
+Rebuild WASM after changing Rust or calibration. Changing a model without
+regenerating snapshots leaves the large reports out of date.
+
+Source archives stay in `target/chat-sources/`. Extracted messages stay in
+`target/evaluation/`. Keep both directories local. The browser receives
+aggregate counts and synthetic examples only. To run a custom set locally,
+use `cargo run --release -p ns_language_classifier_eval -- path/to/cases.json`.
+Add `--counts target/counts.json` to suppress message text and export counts.
 
 ### Running locally
 
@@ -100,22 +157,28 @@ can also import `copyLanguageClassifierWeights` from
 `ns-language-classifier-weights` and call it with `{ outputDirectory: "public" }`.
 
 ```tsx
-import { useLanguageClassifier } from "ns-language-classifier";
+import { decide, useLanguageClassifier } from "ns-language-classifier";
 
 function LanguageHint({ text }: { text: string }) {
   const state = useLanguageClassifier();
   if (state.status === "loading") return null;
   if (state.status === "error") return <button onClick={state.retry}>Retry</button>;
-  return <span>{state.classifier.predict(text).label}</span>;
+  const decision = decide(state.classifier.predictChat(text), "french");
+  return <span>{decision === "block" ? "Please write in French." : decision}</span>;
 }
 ```
 
 Outside React, import `loadClassifier` from `ns-language-classifier/loader`.
 Both APIs fetch the bundled WASM and `/ns-language-classifier/ngram.bin`
-in parallel. Pass `weightsUrl` for a CDN or a different public path. Use
-cache revalidation or version the URL when the weights change. You can also
-pass `wasmUrl`. Use one WASM URL per page and serve it as `application/wasm`
-for streaming compilation.
+in parallel. Pass `weightsUrl` and `wasmUrl` to change the asset paths.
+Serve WASM as `application/wasm` for streaming compilation.
+
+Each detector accepts weights once per WASM instance. Calls with the same
+URLs share one promise, including concurrent React mounts. Changing either
+URL during or after a successful load rejects the call. A failed download
+or invalid weights can be retried. To switch models, load the new URLs in
+a fresh page or worker. Freeing a JS handle leaves the weights in WASM
+until the instance is discarded. Both fastText modes share one model.
 
 `classifier.timings.totalMs` measures wall time from starting the loader until
 the model is ready. The timeline aligns both requests with WASM compilation,
@@ -128,6 +191,34 @@ the uncompressed file and a Brotli quality 11 measurement made at build time.
 See the [compression experiments](compression.md) for reproducible size measurements.
 The server controls HTTP compression. For cross-origin assets, set
 `Timing-Allow-Origin` to let the browser expose network timings.
+
+### Using a WASM handle directly
+
+If your app manages downloads, import the [model’s constructor](comparison.md#browser-packages)
+from its `/wasm` entry point. Initialize WASM and fetch the weights in parallel.
+Construct one handle and reuse it for every message.
+
+```ts
+import init, { NetspeakClassifierNgram } from "ns-language-classifier/wasm";
+
+const [, weights] = await Promise.all([
+  init(),
+  fetch("/ns-language-classifier/ngram.bin").then(async response => {
+    if (!response.ok) throw new Error(`Weights download failed (${response.status})`);
+    return new Uint8Array(await response.arrayBuffer());
+  }),
+]);
+
+const model = new NetspeakClassifierNgram(weights);
+const prediction = model.predict("Bonjour");
+const votes = model.languages.map((language, i) => [language, prediction.votes[i]]);
+const trigrams = model.trigrams("Bonjour", 4);
+```
+
+The direct constructor and the cached loader use the same WASM instance.
+Choose one owner per model. When managing the handle yourself, call
+`model.free()` once at shutdown. The React hook manages its shared handle
+for the lifetime of the page.
 
 ### Experimental linear n-gram classifier
 
@@ -145,10 +236,15 @@ increases that score for fragments like `bon`. Other examples can pull the same
 weight in the opposite direction. Burn computes these adjustments from the
 cross-entropy loss. AdaGrad updates the weights over 20 passes.
 
-Hashing puts fragments into 8,192 rows. Collisions share coefficients. Each
-row holds three little-endian f32 scores in language order. With the eight-byte
-`NSLIN001` header, the file is 98,312 bytes. The Rust inference crate sums
-these rows without Burn. Keep the [source credits](../training-data/CREDITS.txt)
+Hashing puts fragments into 131,072 rows. Another 131,072 rows hold whole
+words. Each word contributes its own row six times in addition to its fragment
+scores. This helps with short words, which have few fragments. Collisions
+share coefficients. The trainer uses f32 coefficients and rounds them to signed bytes for
+distribution. The `NSLIN004` file holds an eight-byte header, the peak absolute
+coefficient as a little-endian f32, 786,432 coefficients and 1,101,177 bytes
+of context data. The loader restores each coefficient as `q / 127 × peak`.
+The file is 1,887,621 bytes. Older weight files require regeneration.
+The Rust inference crate sums these rows without Burn. Keep the [source credits](../training-data/CREDITS.txt)
 with any copies of the trained model.
 
 The evaluator compares both models on the complete chat dataset. Each model

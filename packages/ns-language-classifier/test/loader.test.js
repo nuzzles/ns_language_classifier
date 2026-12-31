@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import { loadClassifier } from "ns-language-classifier/loader";
+import { createLoader } from "ns-language-classifier/runtime";
 import { networkTiming } from "../dist/assets.js";
 
 const weights = new URL(import.meta.resolve("ns-language-classifier-weights/ngram.bin"));
@@ -36,6 +37,10 @@ test("starts both requests before either resolves and shares work across mounts"
   assert.equal(loadClassifier(), first);
   assert.match(requests[0], /classifier_bg\.wasm$/);
   assert.equal(requests[1], "/ns-language-classifier/ngram.bin");
+  await assert.rejects(loadClassifier({ weightsUrl: "/second.bin" }), /different assets/);
+  await assert.rejects(loadClassifier({ wasmUrl: "/second.wasm" }), /different assets/);
+  assert.equal(loadClassifier(), first);
+  assert.equal(requests.length, 2);
   resolve();
   const model = await first;
   assert.equal(await loadClassifier(), model);
@@ -47,7 +52,17 @@ test("starts both requests before either resolves and shares work across mounts"
   assert.ok(initializeMs >= 0 && initializeMs <= totalMs);
 });
 
-test("retries a failed weights download without fetching WASM again", async t => {
+test("failed downloads and invalid weights leave initialization open for retry", async t => {
+  // Use a fresh WASM instance, independent of the successful load above.
+  const { default: init, NetspeakClassifierNgram } = await import("../dist/classifier.js?retry");
+  const load = createLoader(
+    { wasmUrl: new URL("../dist/classifier_bg.wasm", import.meta.url).href },
+    init,
+    bytes => {
+      const model = new NetspeakClassifierNgram(bytes);
+      return { predict: text => model.predict(text) };
+    },
+  );
   const assets = { weightsUrl: "https://example.test/weights.bin" };
   const bytes = await readFile(weights);
   let calls = 0;
@@ -58,14 +73,20 @@ test("retries a failed weights download without fetching WASM again", async t =>
       return new Response(await readFile(new URL(url)), { headers: { "Content-Type": "application/wasm" } });
     }
     assert.equal(url, assets.weightsUrl);
-    return ++calls === 1 ? new Response(null, { status: 503 }) : new Response(bytes);
+    calls++;
+    if (calls === 1) return new Response(null, { status: 503 });
+    return new Response(calls === 2 ? "invalid" : bytes);
   });
-  await assert.rejects(loadClassifier(assets), /Weights download failed.*503/);
-  const model = await loadClassifier(assets);
-  assert.equal(model.predict("Bonjour").label, "french");
+  await assert.rejects(load(assets), /Weights download failed.*503/);
+  await assert.rejects(load(assets), /Invalid n-gram/);
+  const model = await load(assets);
+  assert.equal(model.timings.wasmReused, true);
+  assert.equal(model.timings.compileMs, 0);
+  assert.equal(model.timings.instantiateMs, 0);
+  assert.deepEqual(model.predict("Bonjour").label, { kind: "language", value: "french" });
   const wasm = await stat(new URL("../dist/classifier_bg.wasm", import.meta.url));
   assert.equal(model.timings.wasmBytes, wasm.size);
   assert.equal(model.timings.weightsBytes, bytes.byteLength);
-  assert.equal(calls, 2);
-  assert.ok(wasmCalls <= 1);
+  assert.equal(calls, 3);
+  assert.equal(wasmCalls, 1);
 });

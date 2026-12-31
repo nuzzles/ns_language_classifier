@@ -130,14 +130,13 @@ export function Initialization({ timings, id }: { timings: LoadTimings; id: Id }
         </tfoot>
       </table>
       <p>Response shows the body size before decompression, even for cached files. Brotli shows the compressed size measured at build time using quality 11.</p>
+      <p><a href={import.meta.env.BASE_URL + "ns-language-classifier/CREDITS.txt"}>Vocabulary credits · Tatoeba, MASSIVE, Finglish</a></p>
       {embedded ? (
         <p><a href={import.meta.env.BASE_URL + "ns-language-classifier/LICENSE-lingua.txt"}>Lingua · Apache 2.0</a></p>
       ) : id === "fasttext" || id === "restricted" ? (
         <p>Both rankings share this load. <a href={import.meta.env.BASE_URL + "ns-language-classifier/fasttext-credits.txt"}>fastText weights · CC BY-SA 3.0</a>
           {" · "}<a href={import.meta.env.BASE_URL + "ns-language-classifier/LICENSE-fasttext.txt"}>Library license</a></p>
-      ) : (
-        <p><a href={`${import.meta.env.BASE_URL}ns-language-classifier/CREDITS.txt`}>Persian vocabulary credits · Tatoeba (CC BY 2.0 FR)</a></p>
-      )}
+      ) : null}
     </section>
   );
 }

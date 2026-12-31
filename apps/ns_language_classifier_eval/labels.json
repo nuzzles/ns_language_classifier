@@ -1,0 +1,12 @@
+{
+  "english": { "kind": "language", "value": "english" },
+  "french": { "kind": "language", "value": "french" },
+  "persian": { "kind": "language", "value": "persian" },
+  "possible_transliteration": { "kind": "transliteration", "value": "persian" },
+  "non_linguistic": { "kind": "unintelligible", "value": "non_linguistic" },
+  "shorthand": { "kind": "unintelligible", "value": "shorthand" },
+  "mixed": { "kind": "ambiguous", "value": "mixed_text" },
+  "ambiguous": { "kind": "ambiguous", "value": "ambiguous_text" },
+  "unsupported": { "kind": "unknown", "value": "unsupported_language" },
+  "unknown": { "kind": "unknown", "value": "unknown_language" }
+}

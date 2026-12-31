@@ -2,14 +2,11 @@
 use fasttext::FastText;
 use ns_language_classifier_chat::{self as chat, Prediction, Vote};
 use ns_languages::{LANGUAGES, Language, features::tokens};
-#[cfg(target_arch = "wasm32")]
-use wasm_bindgen::prelude::*;
 
 pub fn supported(code: &str) -> Option<Language> {
     LANGUAGES.into_iter().find(|lang| lang.code() == code)
 }
 
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 pub struct Detector(FastText);
 
 impl Detector {
@@ -40,7 +37,12 @@ impl Detector {
         } else {
             Vote::Unknown
         };
-        chat::predict(text, |word| {
+        let detector = if restrict {
+            chat::Detector::Restricted
+        } else {
+            chat::Detector::FastText
+        };
+        chat::predict(detector, text, |word| {
             let short = word.chars().count() <= 3;
             let minimum = match context {
                 Vote::Language(_) if short => 0.15,
@@ -92,19 +94,36 @@ impl Detector {
 }
 
 #[cfg(target_arch = "wasm32")]
-#[wasm_bindgen]
-impl Detector {
-    #[wasm_bindgen(constructor)]
-    pub fn new(bytes: &[u8]) -> Result<Detector, JsError> {
-        Detector::load(bytes).map_err(|message| JsError::new(&message))
-    }
+mod browser {
+    use super::{Detector as Model, Prediction};
+    use std::sync::OnceLock;
+    use tsify::{Ts, Tsify};
+    use wasm_bindgen::prelude::*;
 
-    #[wasm_bindgen(js_name = predict_chat)]
-    pub fn chat_json(&self, text: &str, restrict: bool) -> String {
-        self.predict_chat(text, restrict).json()
-    }
+    #[wasm_bindgen]
+    pub struct FastTextClassifier(&'static Model);
 
-    pub fn predict(&self, text: &str, restrict: bool) -> Option<String> {
-        self.detect(text, restrict)
+    #[wasm_bindgen]
+    impl FastTextClassifier {
+        #[wasm_bindgen(constructor)]
+        pub fn new(weights: &[u8]) -> Result<Self, JsError> {
+            static MODEL: OnceLock<Model> = OnceLock::new();
+            super::chat::wasm::init_once(&MODEL, || Model::load(weights)).map(Self)
+        }
+
+        pub fn predict(
+            &self,
+            text: &str,
+            restrict: Option<bool>,
+        ) -> Result<Ts<Prediction>, JsError> {
+            Ok(self
+                .0
+                .predict_chat(text, restrict.unwrap_or(false))
+                .into_ts()?)
+        }
+
+        pub fn detect(&self, text: &str, restrict: Option<bool>) -> Option<String> {
+            self.0.detect(text, restrict.unwrap_or(false))
+        }
     }
 }

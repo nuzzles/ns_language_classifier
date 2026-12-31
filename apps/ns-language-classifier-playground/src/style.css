@@ -62,6 +62,12 @@ textarea { caret-color: var(--color-primary); }
 .prediction {
   @apply grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2.5 text-left text-sm font-medium enabled:hover:bg-white/5 focus-visible:outline-offset-[-3px];
 }
+.prediction:enabled { grid-template-columns: auto minmax(0, 1fr) 3.5rem auto; }
+.prediction .label { min-width: 0; overflow-wrap: anywhere; }
+.decision { @apply text-center text-[13px] font-semibold; }
+[data-action=allow] { color: var(--good); }
+[data-action=block] { color: var(--poor); }
+[data-action=review] { color: var(--fair); }
 .prediction > span:nth-child(2) { justify-self: end; text-align: right; }
 .prediction:disabled { @apply text-muted-foreground; }
 .label {
@@ -70,11 +76,11 @@ textarea { caret-color: var(--color-primary); }
   background: color-mix(in srgb, currentColor 9%, transparent);
   border-color: color-mix(in srgb, currentColor 15%, transparent);
 }
-.label[data-label=mixed] { color: #f3c58a; }
+.label[data-label=mixed_text] { color: #f3c58a; }
 .label[data-label=english] { color: #87c9ff; }
 .label[data-label=french] { color: #f4a7d7; }
 .label[data-label=persian] { color: #75deba; }
-.label[data-label=shorthand], .label[data-label=possible_transliteration] { color: #c2b7ff; }
+.label[data-label=shorthand] { color: #c2b7ff; }
 
 /* Prediction details */
 .note, .details section:not(.panel) p { @apply text-[13px] text-muted-foreground; }
@@ -111,6 +117,10 @@ tr { @apply border-b; }
   height: 7px;
   border-radius: 5px;
   background: linear-gradient(to right in oklab, var(--poor), var(--fair), var(--good));
+}
+.rating {
+  @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium;
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .heatmap { @apply border-separate border-spacing-1; }
 .heatmap :is(th, td) { padding-block: 5px; }
@@ -191,7 +201,8 @@ tr { @apply border-b; }
   .navbar [role=tab] { padding-inline: 3px; font-size: 13px; }
   .navbar [role=tab] svg { display: none; }
   .panel-heading { padding-inline: 12px; height: 48px; gap: 4px; }
-  .prediction { padding: 9px 12px; gap: 6px; }
+  .prediction { padding: 9px 12px; gap: 6px; font-size: 13px; }
+  .prediction .label { padding-inline: 4px; font-size: 12px; }
   .bars { column-gap: 6px; }
   .bar-row, table, #startup dl, .legend { font-size: 12px; }
   .bar-row span:nth-child(3) { font-size: 11px; }
@@ -203,6 +214,6 @@ tr { @apply border-b; }
 }
 @media (max-width: 365px) {
   .panel-heading label svg { display: none; }
-  .bar-row svg { display: none; }
+  .bar-row > svg { display: none; }
   .bars { grid-template-columns: auto 1fr auto; }
 }

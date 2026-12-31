@@ -16,4 +16,6 @@ for model in linear lingua fasttext; do
     wasm-pack build "crates/ns_language_classifier_$model" --target web \
         --out-dir "../../packages/ns-language-classifier-$model/dist" \
         --out-name "$model" --no-pack --no-opt --release --locked
+    # All three chat adapters embed shared vocabulary and transliteration hints.
+    cp training-data/CREDITS.txt "packages/ns-language-classifier-$model/dist/CREDITS.txt"
 done

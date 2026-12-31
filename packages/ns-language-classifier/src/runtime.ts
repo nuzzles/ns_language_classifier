@@ -42,7 +42,7 @@ export function createLoader<T extends object>(
     return { url: response.url, size, compileStart, instantiateStart, end: performance.now() };
   }
 
-  // wasm-bindgen shares one instance per module. A new vocabulary can reuse it.
+  // wasm-bindgen shares one instance per module. Retrying a failed weights load can reuse it.
   let wasm: { url: string; ready: ReturnType<typeof initializeWasm> } | undefined;
 
   function loadWasm(url: string) {
@@ -89,17 +89,22 @@ export function createLoader<T extends object>(
     };
   }
 
-  // Share in-flight work across React mounts. Keep only the last model cached.
+  // Pin the asset pair immediately so concurrent callers cannot race to set weights.
   type Result = ReturnType<typeof initialize>;
   let current: { wasmUrl: string; weightsUrl?: string; result: Result } | undefined;
 
   return function load({ wasmUrl = defaults.wasmUrl, weightsUrl = defaults.weightsUrl }: Assets = {}): Result {
-    if (current?.wasmUrl === wasmUrl && current.weightsUrl === weightsUrl) return current.result;
+    if (current) {
+      if (current.wasmUrl !== wasmUrl || current.weightsUrl !== weightsUrl) {
+        return Promise.reject(new Error("This classifier already uses different assets. Reload to change models."));
+      }
+      return current.result;
+    }
 
     const result = initialize(wasmUrl, weightsUrl);
     current = { wasmUrl, weightsUrl, result };
     result.catch(() => {
-      if (current?.result === result) current = undefined;
+      current = undefined;
     });
     return result;
   };

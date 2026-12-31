@@ -7,12 +7,14 @@ use serde::Serialize;
 use std::sync::LazyLock;
 
 #[derive(Serialize)]
+#[cfg_attr(target_arch = "wasm32", derive(tsify::Tsify))]
 pub struct Trigram {
     pub text: String,
     pub counts: [u32; LANGUAGES.len()],
 }
 
 pub struct Model<'a> {
+    pub(super) context: ns_language_classifier_chat::ContextModel,
     pub(super) weights: &'a ArchivedWeights,
 }
 
@@ -26,8 +28,10 @@ pub static MODEL: LazyLock<Model<'static>> = LazyLock::new(|| {
 impl<'a> Model<'a> {
     /// Validate the archive once. Predictions borrow the original bytes.
     pub fn from_bytes(bytes: &'a [u8]) -> Result<Self, &'static str> {
+        let weights = ArchivedWeights::read(bytes)?;
         Ok(Self {
-            weights: ArchivedWeights::read(bytes)?,
+            context: ns_language_classifier_chat::ContextModel::decode(&weights.context)?,
+            weights,
         })
     }
 
@@ -54,13 +58,7 @@ impl<'a> Model<'a> {
     /// A longer match carries more information, so a four-gram earns three
     /// points, a trigram two, and a bigram one.
     pub(super) fn vote(&self, word: &str) -> Option<usize> {
-        let seen = self.weights.languages_for(word);
-        if let Some(matches) = seen {
-            // A word shared by multiple vocabularies is weak evidence.
-            if matches.iter().filter(|&&v| v).count() > 1 {
-                return None;
-            }
-        } else if word.chars().count() < 4 {
+        if word.chars().count() < 4 {
             return None;
         }
         let mut scores = [0.; LANGUAGES.len()];
@@ -75,15 +73,6 @@ impl<'a> Model<'a> {
                 }
             }
         });
-        // Add a whole-word feature worth half as much as all the fragments.
-        if let Some(matches) = seen {
-            for (score, present) in scores.iter_mut().zip(matches) {
-                if present {
-                    *score += total * 0.5;
-                }
-            }
-            total *= 1.5;
-        }
         // Unseen grams still contribute to the denominator. Require both
         // sufficient coverage and a clear margin over the next language.
         const MIN_SCORE: f32 = 0.38;
