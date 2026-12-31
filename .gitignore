@@ -1,2 +1,4 @@
 /target
-/apps/ns_language_classifier_demo/dist
+node_modules/
+dist/
+*.tgz

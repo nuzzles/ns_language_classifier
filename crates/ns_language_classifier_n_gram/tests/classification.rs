@@ -1,7 +1,5 @@
-use ns_language_classifier_n_gram::{Label, Model};
+use ns_language_classifier_n_gram::{Label, MODEL};
 use ns_languages::Language::{English, French, Persian};
-use std::sync::LazyLock;
-static MODEL: LazyLock<Model> = LazyLock::new(Model::train);
 
 #[test]
 fn chat_contract() {

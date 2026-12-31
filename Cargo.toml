@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/*", "apps/*"]
+members = ["crates/*", "apps/ns_language_classifier", "apps/ns_language_classifier_eval"]
 default-members = ["apps/ns_language_classifier", "crates/ns_language_classifier_n_gram"]
 resolver = "3"
 

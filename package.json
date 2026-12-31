@@ -1,0 +1,12 @@
+{
+  "name": "ns-language-classifier",
+  "private": true,
+  "packageManager": "pnpm@11.4.0",
+  "scripts": {
+    "build:wasm": "./scripts/package-language-classifier.sh",
+    "pack:wasm": "pnpm build:wasm --release && pnpm --filter @nuzzles/ns-language-classifier-wasm pack",
+    "dev:demo": "pnpm --filter @nuzzles/ns-language-classifier-demo dev",
+    "build:demo": "pnpm --filter @nuzzles/ns-language-classifier-demo build",
+    "check": "pnpm build:wasm && pnpm -r check && pnpm -r test"
+  }
+}

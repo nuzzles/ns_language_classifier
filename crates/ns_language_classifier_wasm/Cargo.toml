@@ -1,5 +1,5 @@
 [package]
-name = "ns_language_classifier_demo"
+name = "ns_language_classifier_wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

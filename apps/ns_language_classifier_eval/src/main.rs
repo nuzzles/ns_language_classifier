@@ -1,4 +1,4 @@
-use ns_language_classifier_n_gram::{Label, Model};
+use ns_language_classifier_n_gram::{Label, MODEL};
 use std::{collections::BTreeMap, hint::black_box, time::Instant};
 
 fn ratio(hits: usize, count: usize) -> f64 {
@@ -11,9 +11,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => include_str!("../cases.json").to_owned(),
     };
     let cases: BTreeMap<Label, Vec<String>> = serde_json::from_str(&input)?;
-    let start = Instant::now();
-    let model = Model::train();
-    let fit = start.elapsed();
     let mut matrix = BTreeMap::new();
     let mut lengths = [(0, 0); 3];
     let mut correct = 0;
@@ -22,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut examples = Vec::new();
     for (&expected, messages) in &cases {
         for text in messages {
-            let predicted = model.predict(text).label;
+            let predicted = MODEL.predict(text).label;
             *matrix.entry((expected, predicted)).or_insert(0) += 1;
             let bucket = match text.chars().count() {
                 0..=4 => 0,
@@ -81,13 +78,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for _ in 0..100 {
         for text in &examples {
             let start = Instant::now();
-            black_box(model.predict(black_box(text)));
+            black_box(MODEL.predict(black_box(text)));
             times.push(start.elapsed());
         }
     }
     times.sort_unstable();
     println!(
-        "Fit: {fit:.2?}   Warm p50: {:.2?}   p95: {:.2?}",
+        "Warm p50: {:.2?}   p95: {:.2?}",
         times[times.len() / 2],
         times[times.len() * 95 / 100]
     );

@@ -35,16 +35,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ns_language_classifier_demo"
-version = "0.1.0"
-dependencies = [
- "ns_language_classifier_n_gram",
- "ns_languages",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "ns_language_classifier_eval"
 version = "0.1.0"
 dependencies = [
@@ -60,6 +50,16 @@ dependencies = [
  "serde",
  "unicode-normalization",
  "unicode-script",
+]
+
+[[package]]
+name = "ns_language_classifier_wasm"
+version = "0.1.0"
+dependencies = [
+ "ns_language_classifier_n_gram",
+ "ns_languages",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -1,0 +1,23 @@
+{
+  "name": "@nuzzles/ns-language-classifier-demo",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -w build:wasm && vite",
+    "check": "tsc --noEmit",
+    "build": "pnpm -w build:wasm --release && tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@nuzzles/ns-language-classifier-wasm": "workspace:*",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "typescript": "5.9.3",
+    "vite": "8.0.13"
+  }
+}

@@ -10,3 +10,7 @@ ns_languages.workspace = true
 serde.workspace = true
 unicode-normalization = "0.1"
 unicode-script = "0.5"
+
+[build-dependencies]
+ns_languages.workspace = true
+unicode-normalization = "0.1"

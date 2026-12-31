@@ -1,37 +1,11 @@
 //! Classify short chat messages by combining word votes with chat-specific rules.
+mod features;
 mod models;
 
-pub use models::{Label, Model, Prediction, Trigram};
+use features::tokens;
+pub use models::{Label, MODEL, Model, Prediction, Trigram};
 use ns_languages::{LANGUAGES, NEUTRAL, SHORTHAND};
-use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use unicode_script::{Script, UnicodeScript};
-
-// Ignore links and mentions. Normalize accents and equivalent Persian letters
-// the same way when training the model and reading a message.
-fn tokens(input: &str) -> impl Iterator<Item = String> + '_ {
-    input
-        .split_whitespace()
-        .filter(|part| {
-            !["https://", "http://", "www.", "@"]
-                .iter()
-                .any(|prefix| part.starts_with(prefix))
-        })
-        .flat_map(|part| {
-            part.split(|c: char| !c.is_alphabetic() && !is_combining_mark(c) && c != '\u{200c}')
-        })
-        .map(|word| {
-            word.nfc()
-                .flat_map(char::to_lowercase)
-                .filter(|&c| c.is_alphabetic() && !is_combining_mark(c))
-                .map(|c| match c {
-                    'ي' => 'ی',
-                    'ك' => 'ک',
-                    _ => c,
-                })
-                .collect::<String>()
-        })
-        .filter(|word| !word.is_empty())
-}
 
 impl Model {
     /// A word can vote for one language or abstain. Handle ambiguous text
@@ -52,14 +26,14 @@ impl Model {
                 continue;
             }
             let length = w.chars().count();
-            let is_romanized = self.romanized.contains(w);
+            let is_romanized = self.romanized.binary_search(&w).is_ok();
             if is_romanized {
                 romanized += 1;
             }
             if NEUTRAL.contains(&w) || length == 1 && w.chars().all(|c| c.script() == Script::Latin)
             {
                 neutral += 1;
-            } else if self.unsupported.contains(w)
+            } else if self.unsupported.binary_search(&w).is_ok()
                 || w.chars().any(|c| {
                     !matches!(
                         c.script(),
