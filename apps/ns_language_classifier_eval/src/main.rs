@@ -18,7 +18,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut matrix = BTreeMap::new();
     let mut lengths = [(0, 0); 3];
     let mut correct = 0;
-    let mut mismatches = 0;
+    let mut wrong_language = 0;
+    let mut single_as_mixed = 0;
+    let mut abstained = 0;
+    let mut other = 0;
     let mut supported = 0;
     let mut examples = Vec::new();
     for (&expected, messages) in &cases {
@@ -33,8 +36,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             lengths[bucket].1 += 1;
             if matches!(expected, Label::Language(_)) {
                 supported += 1;
-                mismatches +=
-                    usize::from(predicted != expected && matches!(predicted, Label::Language(_)));
+                match predicted {
+                    label if label == expected => {}
+                    Label::Language(_) => wrong_language += 1,
+                    Label::Mixed => single_as_mixed += 1,
+                    Label::Unknown | Label::Ambiguous => abstained += 1,
+                    _ => other += 1,
+                }
             }
             if predicted == expected {
                 correct += 1;
@@ -53,13 +61,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "\n{:<26} {:>5} {:>9} {:>8} {:>8}",
         "Expected", "N", "Precision", "Recall", "F1"
     );
-    for (&label, messages) in &cases {
-        let tp = *matrix.get(&(label, label)).unwrap_or(&0);
-        let predicted = matrix
+    let predictions = |label| {
+        matrix
             .iter()
             .filter(|((_, p), _)| *p == label)
             .map(|(_, n)| n)
-            .sum();
+            .sum::<usize>()
+    };
+    for (&label, messages) in &cases {
+        let tp = *matrix.get(&(label, label)).unwrap_or(&0);
+        let predicted = predictions(label);
         let n = messages.len();
         println!(
             "{:<26} {n:>5} {:>9.3} {:>8.3} {:>8.3}",
@@ -77,7 +88,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (range, (hits, n)) in ["0–4", "5–12", "13+"].into_iter().zip(lengths) {
         println!("{range} characters: {hits}/{n}");
     }
-    println!("Wrong supported language on monolingual input: {mismatches}/{supported}");
+    if supported > 0 {
+        println!("\nSingle-language messages ({supported})");
+        println!("Wrong supported language: {wrong_language}/{supported}");
+        println!("Labeled mixed: {single_as_mixed}/{supported}");
+        println!("Abstained (unknown or ambiguous): {abstained}/{supported}");
+        println!("Other labels: {other}/{supported}");
+    }
+
+    // Include false mixed predictions on unsupported and transliterated text too.
+    let mixed = predictions(Label::Mixed);
+    if mixed > 0 {
+        let true_mixed = matrix
+            .get(&(Label::Mixed, Label::Mixed))
+            .copied()
+            .unwrap_or(0);
+        println!(
+            "False mixed predictions across all cases: {}/{mixed}",
+            mixed - true_mixed
+        );
+    }
     let mut times = Vec::new();
     for _ in 0..100 {
         for text in &examples {

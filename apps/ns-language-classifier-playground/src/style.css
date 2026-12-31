@@ -107,7 +107,9 @@ tr { border-bottom: 1px solid #efedf8; }
 #startup p + h2 { margin-top: 26px; }
 
 #evaluation strong { color: var(--accent); font-weight: 600; }
-#evaluation dl { display: flex; justify-content: space-between; gap: 8px; }
+#evaluation dl:not(.outcomes) { display: flex; justify-content: space-between; gap: 8px; }
+#evaluation .outcomes { display: grid; gap: 4px; margin-top: 8px; }
+#evaluation .outcomes div { display: flex; justify-content: space-between; gap: 8px; }
 #evaluation dt { color: #57586a; }
 #evaluation dd { margin: 0; font-weight: 600; }
 @media (max-width: 480px) {

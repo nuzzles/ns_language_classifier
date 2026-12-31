@@ -42,7 +42,16 @@ export function Evaluation({ model }: { model: Classifier }) {
           </div>
         ))}
       </dl>
-      <p>Wrong language on {stats.wrongLanguage}/{stats.singleLanguage} single-language messages.</p>
+      <h2>Single-language messages</h2>
+      <dl className="outcomes">
+        <div><dt>Wrong supported language</dt><dd>{stats.wrongLanguage}/{stats.singleLanguage}</dd></div>
+        <div><dt>Labeled mixed</dt><dd>{stats.singleAsMixed}/{stats.singleLanguage}</dd></div>
+        <div><dt>Abstained (unknown or ambiguous)</dt><dd>{stats.abstained}/{stats.singleLanguage}</dd></div>
+        <div><dt>Other labels</dt><dd>{stats.other}/{stats.singleLanguage}</dd></div>
+      </dl>
+      {stats.predictedMixed > 0 && (
+        <p>Across all cases, {stats.falseMixed} of {stats.predictedMixed} mixed predictions were incorrect.</p>
+      )}
     </section>
   );
 }

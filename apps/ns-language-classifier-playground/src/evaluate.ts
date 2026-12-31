@@ -34,9 +34,15 @@ export function evaluate(model: Pick<Classifier, "predict" | "languages">) {
     return { name, correct: group.filter(r => r.expected === r.predicted).length, total: group.length };
   });
   const single = results.filter(r => model.languages.includes(r.expected));
-  const wrongLanguage = single.filter(r => r.predicted !== r.expected && model.languages.includes(r.predicted));
+  const misses = single.filter(r => r.predicted !== r.expected);
+  const wrongLanguage = misses.filter(r => model.languages.includes(r.predicted)).length;
+  const singleAsMixed = misses.filter(r => r.predicted === "mixed").length;
+  const abstained = misses.filter(r => r.predicted === "unknown" || r.predicted === "ambiguous").length;
+  const mixed = results.filter(r => r.predicted === "mixed");
   return {
     correct: hits.length, total: results.length, labels, lengths,
-    wrongLanguage: wrongLanguage.length, singleLanguage: single.length,
+    singleLanguage: single.length, wrongLanguage, singleAsMixed, abstained,
+    other: misses.length - wrongLanguage - singleAsMixed - abstained,
+    falseMixed: mixed.filter(r => r.expected !== "mixed").length, predictedMixed: mixed.length,
   };
 }
