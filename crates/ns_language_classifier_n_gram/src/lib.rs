@@ -34,14 +34,19 @@ impl Model<'_> {
             if NEUTRAL.contains(&w) || length == 1 && w.chars().all(|c| c.script() == Script::Latin)
             {
                 neutral += 1;
-            } else if self.weights.is_unsupported(w)
-                || w.chars().any(|c| {
-                    !matches!(
-                        c.script(),
-                        Script::Latin | Script::Arabic | Script::Common | Script::Inherited
-                    )
-                })
-            {
+            } else if self.weights.is_unsupported(w) {
+                // A shared word like French/Italian "sera" cannot establish a language switch.
+                if self.weights.languages_for(w).is_some() {
+                    neutral += 1;
+                } else {
+                    other += 1;
+                }
+            } else if w.chars().any(|c| {
+                !matches!(
+                    c.script(),
+                    Script::Latin | Script::Arabic | Script::Common | Script::Inherited
+                )
+            }) {
                 other += 1;
             } else if let Some(lang) = self.vote(w) {
                 votes[lang] += 1;

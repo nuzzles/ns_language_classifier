@@ -72,3 +72,38 @@ fn short_overlap_is_insufficient_for_a_mixed_hint() {
         Label::Language(English)
     );
 }
+
+#[test]
+fn shared_words_defer_to_the_rest_of_the_message() {
+    for (text, expected) in [
+        ("Ce sera parfait", Label::Language(French)),
+        ("Ça sera bien", Label::Language(French)),
+        ("Please tag me", Label::Language(English)),
+        ("Empty the bin", Label::Language(English)),
+        ("tag", Label::Ambiguous),
+        ("sera", Label::Ambiguous),
+        ("Buona sera", Label::Unsupported),
+        ("Guten Tag", Label::Unsupported),
+        ("Hello hola", Label::Mixed),
+    ] {
+        assert_eq!(MODEL.predict(text).label, expected, "{text:?}");
+    }
+}
+
+#[test]
+fn wrapped_links_and_handles_contribute_no_words_or_trigrams() {
+    for token in [
+        "HTTPS://example.com",
+        "(https://example.com)",
+        "<HtTp://example.org/bonjour>",
+        "“WWW.example.net”",
+        "(@hello)",
+        "👋@hello",
+    ] {
+        assert_eq!(MODEL.predict(token).label, Label::NonLinguistic, "{token}");
+        assert!(MODEL.trigrams(token, 16).is_empty());
+        let result = MODEL.predict(&format!("Bonjour {token}"));
+        assert_eq!(result.label, Label::Language(French), "{token}");
+        assert_eq!(result.words, 1);
+    }
+}

@@ -7,9 +7,14 @@ pub fn tokens(input: &str) -> impl Iterator<Item = String> + '_ {
     input
         .split_whitespace()
         .filter(|part| {
-            !["https://", "http://", "www.", "@"]
-                .iter()
-                .any(|prefix| part.starts_with(prefix))
+            // Chat often wraps links and handles in brackets, quotes or emoji.
+            let start = part.trim_start_matches(|c: char| !c.is_alphanumeric() && c != '@');
+            !start.starts_with('@')
+                && !["https://", "http://", "www."].iter().any(|prefix| {
+                    start
+                        .get(..prefix.len())
+                        .is_some_and(|s| s.eq_ignore_ascii_case(prefix))
+                })
         })
         .flat_map(|part| {
             part.split(|c: char| !c.is_alphabetic() && !is_combining_mark(c) && c != '\u{200c}')
