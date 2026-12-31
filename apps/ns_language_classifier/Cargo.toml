@@ -20,3 +20,4 @@ clap.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen.workspace = true
+self_cell = "1"

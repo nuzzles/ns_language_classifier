@@ -35,3 +35,10 @@ fn embedded_lookups_match_the_training_tables() {
 fn rejects_incomplete_weights() {
     assert!(ArchivedWeights::read(&[0; 8]).is_err());
 }
+
+#[test]
+fn rejects_weights_from_a_different_format() {
+    let mut weights = train();
+    weights.format = *b"NSGRAM00";
+    assert!(ArchivedWeights::read(&weights.encode().unwrap()).is_err());
+}

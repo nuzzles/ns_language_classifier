@@ -1,3 +1,7 @@
+// The evaluator uses the native CLI's embedded model.
+#![cfg_attr(target_arch = "wasm32", no_main)]
+#![cfg(not(target_arch = "wasm32"))]
+
 use ns_language_classifier_n_gram::{Label, MODEL};
 use std::{collections::BTreeMap, hint::black_box, time::Instant};
 

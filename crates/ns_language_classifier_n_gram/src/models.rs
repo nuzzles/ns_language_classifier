@@ -3,6 +3,7 @@ use ns_languages::features::{grams, tokens};
 use ns_languages::{LANGUAGES, Language};
 use ns_ngram_weights::ArchivedWeights;
 use serde::{Deserialize, Serialize};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::LazyLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Serialize, Deserialize)]
@@ -34,17 +35,25 @@ pub struct Trigram {
     pub counts: [u32; LANGUAGES.len()],
 }
 
-pub struct Model {
-    pub(super) weights: &'static ArchivedWeights,
+pub struct Model<'a> {
+    pub(super) weights: &'a ArchivedWeights,
 }
 
-/// Both the CLI and WASM embed the same file. Validate it on first use.
-pub static MODEL: LazyLock<Model> = LazyLock::new(|| Model {
-    weights: ArchivedWeights::read(include_bytes!("../ngram.bin"))
-        .expect("invalid n-gram weights, regenerate with pnpm train"),
+/// Native callers have the model built in. Browsers download it separately.
+#[cfg(not(target_arch = "wasm32"))]
+pub static MODEL: LazyLock<Model<'static>> = LazyLock::new(|| {
+    Model::from_bytes(include_bytes!("../ngram.bin"))
+        .expect("invalid n-gram weights, regenerate with pnpm train")
 });
 
-impl Model {
+impl<'a> Model<'a> {
+    /// Validate the archive once. Predictions borrow the original bytes.
+    pub fn from_bytes(bytes: &'a [u8]) -> Result<Self, &'static str> {
+        Ok(Self {
+            weights: ArchivedWeights::read(bytes)?,
+        })
+    }
+
     /// Inspect interior trigrams, in reading order, using the actual training counts.
     pub fn trigrams(&self, text: &str, limit: usize) -> Vec<Trigram> {
         let mut result = Vec::new();

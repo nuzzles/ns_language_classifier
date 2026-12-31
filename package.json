@@ -1,11 +1,11 @@
 {
-  "name": "ns-language-classifier",
+  "name": "ns-language-classifier-workspace",
   "private": true,
   "packageManager": "pnpm@11.4.0",
   "scripts": {
     "train": "cargo run --locked -p ns_language_classifier_ngram_train --",
-    "build:wasm": "cargo run --locked -p ns_language_classifier_ngram_train --bin package --",
-    "pack:wasm": "pnpm build:wasm --release && pnpm --filter @nuzzles/ns-language-classifier-wasm pack",
+    "build:wasm": "./scripts/package-classifier.sh",
+    "pack:wasm": "pnpm build:wasm --release && pnpm --filter ns-language-classifier pack",
     "dev:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground dev",
     "build:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground build",
     "check": "pnpm build:wasm && pnpm -r check && pnpm -r test"

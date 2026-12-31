@@ -3,9 +3,13 @@
 use ns_languages::LANGUAGES;
 use rkyv::{Archive, Serialize, rancor::Error, util::AlignedVec};
 
+/// Bump when the table layout or the order of language columns changes.
+pub const FORMAT: [u8; 8] = *b"NSGRAM01";
+
 /// All four tables are sorted by key. Columns follow the order of LANGUAGES.
 #[derive(Archive, Serialize)]
 pub struct Weights {
+    pub format: [u8; 8],
     pub vocabulary: Vec<(String, [bool; LANGUAGES.len()])>,
     pub counts: Vec<([char; 4], [u32; LANGUAGES.len()])>,
     pub unsupported: Vec<String>,
@@ -20,8 +24,12 @@ impl Weights {
 
 impl ArchivedWeights {
     /// Check the archive once, then borrow its tables in place.
-    pub fn read(bytes: &[u8]) -> Result<&Self, Error> {
-        rkyv::access(bytes)
+    pub fn read(bytes: &[u8]) -> Result<&Self, &'static str> {
+        let weights = rkyv::access::<Self, Error>(bytes).map_err(|_| "Invalid n-gram weights")?;
+        if weights.format != FORMAT {
+            return Err("Incompatible n-gram weights");
+        }
+        Ok(weights)
     }
 
     pub fn counts_for(&self, key: [char; 4]) -> Option<[u32; LANGUAGES.len()]> {

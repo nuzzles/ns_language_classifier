@@ -2,10 +2,26 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { loadClassifier } from "@nuzzles/ns-language-classifier-wasm";
+import { loadClassifier } from "ns-language-classifier/loader";
 
-const bytes = await readFile(new URL("../dist/classifier_bg.wasm", import.meta.url));
-const model = await loadClassifier(bytes);
+const wasm = await readFile(new URL("../dist/classifier_bg.wasm", import.meta.url));
+const weights = await readFile(new URL("../dist/ngram.bin", import.meta.url));
+const assets = {
+  wasmUrl: `data:application/wasm;base64,${wasm.toString("base64")}`,
+  weightsUrl: `data:application/octet-stream;base64,${weights.toString("base64")}`,
+};
+const model = await loadClassifier(assets);
+
+test("the trainer's output ships separately from the WASM binary", async () => {
+  const original = new URL("../../../crates/ns_language_classifier_n_gram/ngram.bin", import.meta.url);
+  assert.deepEqual(weights, await readFile(original));
+  assert.equal(wasm.includes(weights), false);
+});
+
+test("bad weights fail without replacing an existing classifier", async () => {
+  await assert.rejects(loadClassifier({ ...assets, weightsUrl: "data:,invalid" }), /Invalid n-gram/);
+  assert.equal(model.predict("Bonjour").label, "french");
+});
 
 test("WASM and the Rust CLI agree on every evaluation message", async () => {
   const cases = new URL("../../../apps/ns_language_classifier_eval/cases.json", import.meta.url);

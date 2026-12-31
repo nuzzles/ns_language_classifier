@@ -1,3 +1,5 @@
+#![cfg(not(target_arch = "wasm32"))]
+
 use ns_language_classifier_n_gram::{Label, MODEL};
 use ns_languages::Language::{English, French, Persian};
 

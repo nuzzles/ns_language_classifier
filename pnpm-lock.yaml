@@ -10,9 +10,9 @@ importers:
 
   apps/ns-language-classifier-playground:
     dependencies:
-      '@nuzzles/ns-language-classifier-wasm':
+      ns-language-classifier:
         specifier: workspace:*
-        version: link:../../packages/ns-language-classifier-wasm
+        version: link:../../packages/ns-language-classifier
       react:
         specifier: 19.2.6
         version: 19.2.6
@@ -36,7 +36,17 @@ importers:
         specifier: 8.0.13
         version: 8.0.13
 
-  packages/ns-language-classifier-wasm: {}
+  packages/ns-language-classifier:
+    devDependencies:
+      '@types/react':
+        specifier: 19.2.14
+        version: 19.2.14
+      react:
+        specifier: 19.2.6
+        version: 19.2.6
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
 
 packages:
 

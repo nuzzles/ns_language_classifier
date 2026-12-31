@@ -1,5 +1,7 @@
-import type { Classifier, Prediction, Trigram } from "@nuzzles/ns-language-classifier-wasm";
-import { Fragment, useRef, useState } from "react";
+import type { Classifier } from "ns-language-classifier";
+import { useRef, useState } from "react";
+import { Trigrams, WordVotes } from "./Evidence";
+import { ms } from "./time";
 
 const examples = [
   "Hey, are you free?", "Bonjour, comment ça va ?", "سلام خوبی؟", "Je suis very tired",
@@ -30,12 +32,11 @@ function analyze(model: Classifier, message: string) {
 
   const start = performance.now();
   const prediction = model.predict(text);
-  const elapsed = performance.now() - start;
-  const time = (elapsed < 0.1 ? "< 0.1" : elapsed.toFixed(1)) + " ms";
+  const time = `Prediction ${ms(performance.now() - start)}`;
   return { message, prediction, time, grams: model.trigrams(text) };
 }
 
-export function App({ model }: { model: Classifier }) {
+export function Chat({ model }: { model: Classifier }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const [result, setResult] = useState(() => analyze(model, examples[1]));
   const { message, prediction, time, grams } = result;
@@ -48,7 +49,6 @@ export function App({ model }: { model: Classifier }) {
 
   return (
     <>
-      <h1>Language classifier</h1>
       <div className="line">
         <label htmlFor="message">Chat message</label>
         <button id="clear" disabled={!message} onClick={() => fill("")}>Clear</button>
@@ -77,48 +77,5 @@ export function App({ model }: { model: Classifier }) {
       <WordVotes languages={languages} prediction={prediction} />
       {grams.length > 0 && <Trigrams key={message} languages={languages} grams={grams} />}
     </>
-  );
-}
-
-function WordVotes({ languages, prediction }: { languages: string[]; prediction: Prediction | null }) {
-  // Words can abstain, so the bars may add up to less than 100%.
-  const words = prediction?.words ?? 0;
-  return (
-    <section>
-      <h2>Word votes</h2>
-      <div id="votes">
-        {languages.map((name, i) => {
-          const votes = prediction?.votes[i] ?? 0;
-          const width = words ? `${100 * votes / words}%` : "0%";
-          return (
-            <Fragment key={name}>
-              <span>{name}</span>
-              <div className="track"><div style={{ width }} /></div>
-              <strong>{words ? `${votes} of ${words}` : "0"}</strong>
-            </Fragment>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function Trigrams({ languages, grams }: { languages: string[]; grams: Trigram[] }) {
-  const [selected, setSelected] = useState(0);
-  return (
-    <section id="evidence">
-      <h2>Trigrams</h2>
-      <p>Select three adjacent characters to compare their counts in the training data.</p>
-      <div id="grams" role="group" aria-label="Trigrams">
-        {grams.map((gram, i) => (
-          <button key={i} dir="auto" aria-pressed={i === selected} onClick={() => setSelected(i)}>
-            {gram.text}
-          </button>
-        ))}
-      </div>
-      <p id="counts" aria-live="polite">
-        {languages.map((name, i) => `${name} ${grams[selected].counts[i]}`).join("  ·  ")}
-      </p>
-    </section>
   );
 }

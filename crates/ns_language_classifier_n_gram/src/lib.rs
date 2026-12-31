@@ -1,12 +1,14 @@
 //! Classify short chat messages by combining word votes with chat-specific rules.
 mod models;
 
-pub use models::{Label, MODEL, Model, Prediction, Trigram};
+#[cfg(not(target_arch = "wasm32"))]
+pub use models::MODEL;
+pub use models::{Label, Model, Prediction, Trigram};
 use ns_languages::features::tokens;
 use ns_languages::{LANGUAGES, NEUTRAL, SHORTHAND};
 use unicode_script::{Script, UnicodeScript};
 
-impl Model {
+impl Model<'_> {
     /// A word can vote for one language or abstain. Handle ambiguous text
     /// separately from messages with evidence for multiple languages.
     pub fn predict(&self, text: &str) -> Prediction {
