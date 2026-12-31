@@ -39,12 +39,23 @@ function showGrams(grams, languages) {
 function start() {
   const model = window.wasmBindings.Classifier.train();
   const languages = JSON.parse(model.languages()).map(displayName);
-  $("description").textContent = languages.join(" · ") + " — Runs in your browser.";
+  const examples = $("samples").querySelectorAll("button");
+  const voteCounts = languages.map((language) => {
+    const item = document.createElement("span");
+    const count = document.createElement("strong");
+    item.append(language + " ", count);
+    $("votes").append(item);
+    return count;
+  });
 
   function update() {
     const text = input.value.trim();
     $("clear").disabled = !input.value;
+    for (const button of examples) {
+      button.setAttribute("aria-pressed", button.textContent === text);
+    }
     if (!text) {
+      for (const count of voteCounts) count.textContent = "0";
       $("label").textContent = "Waiting for text";
       $("time").textContent = "";
       $("reason").textContent = "Type a message or try an example.";
@@ -52,12 +63,12 @@ function start() {
       return;
     }
     const start = performance.now();
-    const { label, votes, words } = JSON.parse(model.predict(text));
+    const { label, votes } = JSON.parse(model.predict(text));
     const elapsed = performance.now() - start;
     $("time").textContent = (elapsed < 0.1 ? "< 0.1" : elapsed.toFixed(1)) + " ms";
     $("label").textContent = displayName(label);
-    $("reason").textContent = explanations[label] ||
-      displayName(label) + " received " + Math.max(...votes) + " of " + words + " possible word votes.";
+    voteCounts.forEach((count, i) => { count.textContent = votes[i]; });
+    $("reason").textContent = explanations[label] || "";
     showGrams(JSON.parse(model.trigrams(text)), languages);
   }
 
@@ -66,10 +77,9 @@ function start() {
     update();
     input.focus({ preventScroll: true });
   }
-  $("samples").onchange = (event) => {
-    fill(event.target.value);
-    event.target.selectedIndex = 0;
-  };
+  for (const button of examples) {
+    button.onclick = () => fill(button.textContent);
+  }
   $("clear").onclick = () => fill("");
   input.addEventListener("input", update);
   update();

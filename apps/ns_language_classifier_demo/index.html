@@ -12,7 +12,6 @@
 <body>
   <main>
     <h1>Language classifier</h1>
-    <p id="description">Runs in your browser.</p>
     <div class="line">
       <label for="message">Chat message</label>
       <button id="clear" type="button">Clear</button>
@@ -23,31 +22,30 @@
       <strong id="label" role="status">Loading model…</strong>
       <span id="time"></span>
     </div>
-    <div class="line controls">
-      <select id="samples" aria-label="Try an example">
-        <option value="">Try an example</option>
-        <option>Hey, are you free?</option>
-        <option>Bonjour, comment ça va ?</option>
-        <option dir="rtl">سلام خوبی؟</option>
-        <option>Je suis very tired</option>
-        <option>ok</option>
-        <option>gg wp</option>
-        <option>😂</option>
-        <option>salam khoobi</option>
-        <option>Hola amigo</option>
-        <option>zqxwvv</option>
-      </select>
+    <div class="votes">
+      <h2>Word votes</h2>
+      <div id="votes"></div>
     </div>
-    <details>
-      <summary>How did it decide?</summary>
-      <p id="reason"></p>
-      <div id="evidence" hidden>
-        <p>A trigram is three adjacent characters. Select one to see how often it appears in each training vocabulary.</p>
-        <div id="grams" role="group" aria-label="Trigrams"></div>
-        <p id="counts" aria-live="polite"></p>
-        <p>The model also weighs two- and four-character groups and whole words. Longer matches count more.</p>
-      </div>
-    </details>
+    <p id="reason"></p>
+    <h2 id="examples">Try these examples</h2>
+    <div id="samples" role="group" aria-labelledby="examples">
+      <button>Hey, are you free?</button>
+      <button>Bonjour, comment ça va ?</button>
+      <button dir="rtl">سلام خوبی؟</button>
+      <button>Je suis very tired</button>
+      <button>ok</button>
+      <button>gg wp</button>
+      <button>😂</button>
+      <button>salam khoobi</button>
+      <button>Hola amigo</button>
+      <button>zqxwvv</button>
+    </div>
+    <section id="evidence" hidden>
+      <h2>Trigrams</h2>
+      <p>Select three adjacent characters to compare their counts in the training data.</p>
+      <div id="grams" role="group" aria-label="Trigrams"></div>
+      <p id="counts" aria-live="polite"></p>
+    </section>
   </main>
 </body>
 </html>
