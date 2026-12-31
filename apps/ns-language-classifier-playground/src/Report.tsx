@@ -1,29 +1,24 @@
 import type { ReactNode } from "react";
-import { names, origin, type Entry, type Id } from "./detectors";
+import { names, origin, type ReadyEntry, type Id } from "./detectors";
 import type { Dataset } from "./evaluate";
 import { ModelDetails } from "./ModelDetails";
 import { ChevronRight } from "lucide-react";
 
 export type ReportProps = {
-  entries: Entry[];
+  entries: ReadyEntry[];
   dataset: Dataset;
   setDataset: (value: Dataset) => void;
 };
 
-export function ReportHeader({ title, children, dataset, setDataset }: Omit<ReportProps, "entries"> & {
-  title: string;
-  children: ReactNode;
-}) {
+export function ReportHeader({ dataset, setDataset }: Omit<ReportProps, "entries">) {
   return (
-    <div className="intro flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1>{title}</h1>
-        <p>{children}</p>
-      </div>
-      <select className="rounded-lg border bg-card px-3 py-2 text-sm" aria-label="Message dataset" value={dataset}
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3">
+      <span className="origin" data-origin="Netspeak">Netspeak</span>
+      <span className="origin" data-origin="External">External</span>
+      <select className="max-w-full rounded-lg border bg-card px-2 py-1.5 text-sm sm:ml-auto" aria-label="Message dataset" value={dataset}
         onChange={event => setDataset(event.target.value as Dataset)}>
-        <option value="holdout">Held-out set · 152 messages</option>
-        <option value="development">Development set · 92 messages</option>
+        <option value="holdout">Held-out · 152 synthetic messages</option>
+        <option value="development">Development · 92 tuning messages</option>
       </select>
     </div>
   );
@@ -41,9 +36,9 @@ export function Chart<Row extends { id: Id }>({ results, title, note, value, for
 }) {
   const max = limit ?? Math.max(...results.map(value));
   return (
-    <figure className="panel min-w-0 p-4 sm:p-6">
+    <figure className="panel min-w-0 p-4">
       <figcaption>{title}</figcaption>
-      <p className="note mt-1 mb-4">{note}</p>
+      <p className="note mb-2">{note}</p>
       <div className="bars">
         {results.map(row => {
           const amount = value(row);
@@ -64,15 +59,5 @@ export function Chart<Row extends { id: Id }>({ results, title, note, value, for
         })}
       </div>
     </figure>
-  );
-}
-
-export function Legend({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-x-5 gap-y-2 mb-4 flex-wrap">
-      <span className="origin" data-origin="Netspeak">Netspeak</span>
-      <span className="origin" data-origin="External">External</span>
-      <p className="note sm:ml-auto">{children}</p>
-    </div>
   );
 }
