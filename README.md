@@ -39,9 +39,12 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 
 ### Browser playground
 
-The playground uses the local `ns-language-classifier` npm package.
-`scripts/package-ns-language-classifier.sh` runs the trainer, builds WASM with
-`wasm-pack` and puts the weights beside it. Messages stay in your browser.
+The React 19 playground runs the model in your browser. Try a chat message,
+compare word votes and select a trigram to see its training counts.
+**Metrics** shows startup on a shared timeline. **Evaluation** runs the
+Rust evaluator's development examples through the loaded model and reports
+accuracy by label and message length. We used these examples to tune the rules,
+so accuracy on new messages may differ.
 
 With Node.js 22.22+ and pnpm installed, run these commands from the repository root.
 
@@ -53,14 +56,29 @@ pnpm dev:playground
 ```
 
 Open [the playground](http://127.0.0.1:8137/). Vite reloads React edits automatically.
-The playground uses release WASM for timing. Run `pnpm build:wasm --release`
-after editing Rust, the package or the training data.
+The dev script runs `scripts/package-ns-language-classifier.sh` to train the
+model and build release WASM with `wasm-pack`. It then copies the weights to
+the playground's public directory. Restart it after changing Rust, the npm
+packages or training data.
 
 - `pnpm check` checks TypeScript and compares WASM predictions with the Rust CLI.
 - `pnpm build:playground` builds the production site.
-- `pnpm pack:wasm` creates a release npm tarball in the repository root.
+- `pnpm pack:wasm` packs the React hook, loader and release WASM.
+- `pnpm pack:weights` packs the trained weights and copy command.
 
-### Using the package
+### Using the packages
+
+Install the two local tarballs from the repository root in your app. Use
+`ns-language-classifier` at runtime and `ns-language-classifier-weights`
+as a dev dependency. Run this command before serving or building your app.
+
+```sh
+pnpm exec copy-ns-language-classifier-weights --output public
+```
+
+This writes `public/ns-language-classifier/ngram.bin`. A Node build script
+can also import `copyLanguageClassifierWeights` from
+`ns-language-classifier-weights` and call it with `{ outputDirectory: "public" }`.
 
 ```tsx
 import { useLanguageClassifier } from "ns-language-classifier";
@@ -74,14 +92,15 @@ function LanguageHint({ text }: { text: string }) {
 ```
 
 Outside React, import `loadClassifier` from `ns-language-classifier/loader`.
-Both APIs accept optional `wasmUrl` and `weightsUrl` overrides. By default
-they load `classifier_bg.wasm` and `ngram.bin` from the package in parallel.
-Serve WASM as `application/wasm` for streaming compilation. Use one WASM URL
-per page and a new weights URL when the vocabulary changes.
+Both APIs fetch the bundled WASM and `/ns-language-classifier/ngram.bin`
+in parallel. Pass `weightsUrl` for a CDN or a different public path. Use
+cache revalidation or version the URL when the weights change. You can also
+pass `wasmUrl`. Use one WASM URL per page and serve it as `application/wasm`
+for streaming compilation.
 
-`classifier.timings.totalMs` measures wall time from the start of both requests
-until the model is ready. The playground shows how long WASM compilation,
-instantiation and weight validation take. Compilation can overlap the downloads.
+`classifier.timings.totalMs` measures wall time from starting the loader until
+the model is ready. The timeline aligns both requests with WASM compilation,
+instantiation and weight validation. These steps can overlap.
 
 The network table shows uncompressed sizes, time to first byte and transfer
 time. MB/s uses the bytes received before decompression. For cross-origin
