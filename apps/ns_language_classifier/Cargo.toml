@@ -5,6 +5,18 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[lib]
+# Keep the library and binary output paths distinct when cross-compiling.
+name = "classifier"
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
+ns_languages.workspace = true
 ns_language_classifier_n_gram.workspace = true
 serde_json.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+clap.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true

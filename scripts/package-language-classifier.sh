@@ -10,6 +10,6 @@ esac
 
 # The workspace package owns the public API. wasm-pack only generates its
 # browser bindings and the binary containing the trained model.
-wasm-pack build crates/ns_language_classifier_wasm --target web \
+wasm-pack build apps/ns_language_classifier --target web \
     --out-dir ../../packages/ns-language-classifier-wasm/dist \
     --out-name classifier --no-pack --no-opt "$profile" --locked
