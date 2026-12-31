@@ -1,0 +1,9 @@
+[package]
+name = "ns_language_classifier_linear"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ns_languages.workspace = true

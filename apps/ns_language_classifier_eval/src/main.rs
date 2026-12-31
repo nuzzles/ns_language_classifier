@@ -2,6 +2,10 @@
 #![cfg_attr(target_arch = "wasm32", no_main)]
 #![cfg(not(target_arch = "wasm32"))]
 
+mod cli;
+mod compare;
+
+use clap::Parser;
 use ns_language_classifier_n_gram::{Label, MODEL};
 use std::{collections::BTreeMap, hint::black_box, time::Instant};
 
@@ -10,9 +14,10 @@ fn ratio(hits: usize, count: usize) -> f64 {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let input = match std::env::args().nth(1) {
-        Some(flag) if flag == "--holdout" => include_str!("../holdout.json").to_owned(),
+    let args = cli::Args::parse();
+    let input = match &args.path {
         Some(path) => std::fs::read_to_string(path)?,
+        None if args.holdout => include_str!("../holdout.json").to_owned(),
         None => include_str!("../cases.json").to_owned(),
     };
     let cases: BTreeMap<Label, Vec<String>> = serde_json::from_str(&input)?;
@@ -123,5 +128,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         times[times.len() / 2],
         times[times.len() * 95 / 100]
     );
-    Ok(())
+    compare::compare(&args, &cases)
 }

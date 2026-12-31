@@ -28,7 +28,8 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo build --workspace --locked
       - run: cargo run --locked --release -p ns_language_classifier_eval
-      - run: cargo run --locked --release -p ns_language_classifier_eval -- --holdout
+      - run: cargo run --locked -p ns_language_classifier_linear_train
+      - run: cargo run --locked --release -p ns_language_classifier_eval -- --holdout --linear target/linear.bin
 
   browser:
     name: WASM, TypeScript and playground

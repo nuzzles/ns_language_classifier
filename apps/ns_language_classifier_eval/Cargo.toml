@@ -8,3 +8,6 @@ publish.workspace = true
 [dependencies]
 ns_language_classifier_n_gram.workspace = true
 serde_json.workspace = true
+ns_language_classifier_linear.workspace = true
+ns_languages.workspace = true
+clap.workspace = true
