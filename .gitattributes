@@ -1,3 +1,3 @@
-crates/ns_languages/data/eng.txt linguist-generated=true
-crates/ns_languages/data/fra.txt linguist-generated=true
+training-data/eng.txt linguist-generated=true
+training-data/fra.txt linguist-generated=true
 crates/ns_language_classifier_n_gram/ngram.bin binary linguist-generated=true

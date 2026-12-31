@@ -16,7 +16,7 @@ ARCHIVES = {
     "eng": "5f618742ccf2485934b2f56573d6b4f61bc7a6ccc6e87e0c12ddb6a47f554cfa",
     "fra": "6a186386a4c6c2356a57a27946a60ea659c99758ceb52debeb84991ce0672659",
 }
-DATA = Path(__file__).resolve().parents[1] / "crates/ns_languages/data"
+DATA = Path(__file__).resolve().parents[1] / "training-data"
 
 
 def extract(directory: Path) -> None:

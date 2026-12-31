@@ -11,7 +11,7 @@ esac
 out=packages/ns-language-classifier/dist
 cargo run --locked -p ns_language_classifier_ngram_train
 
-# Keep code and training data separate so the browser can cache each asset.
+# Keep WASM and weights separate so the browser can cache each asset.
 wasm-pack build apps/ns_language_classifier --target web --out-name classifier \
     --out-dir "../../$out" --no-pack --no-opt "$profile" --locked
 cp crates/ns_language_classifier_n_gram/ngram.bin "$out/"

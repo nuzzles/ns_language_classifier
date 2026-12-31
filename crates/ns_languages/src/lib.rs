@@ -20,22 +20,22 @@ impl Language {
     pub fn training_data(self) -> &'static str {
         match self {
             Self::English => concat!(
-                include_str!("../data/eng.txt"),
+                include_str!("../../../training-data/eng.txt"),
                 "\n",
-                include_str!("../data/chat_en.txt")
+                include_str!("../../../training-data/chat_en.txt")
             ),
             Self::French => concat!(
-                include_str!("../data/fra.txt"),
+                include_str!("../../../training-data/fra.txt"),
                 "\n",
-                include_str!("../data/chat_fr.txt")
+                include_str!("../../../training-data/chat_fr.txt")
             ),
-            Self::Persian => include_str!("../data/chat_fa.txt"),
+            Self::Persian => include_str!("../../../training-data/chat_fa.txt"),
         }
     }
 }
 
-pub const UNSUPPORTED_WORDS: &str = include_str!("../data/unsupported.txt");
-pub const ROMANIZED_PERSIAN: &str = include_str!("../data/romanized_fa.txt");
+pub const UNSUPPORTED_WORDS: &str = include_str!("../../../training-data/unsupported.txt");
+pub const ROMANIZED_PERSIAN: &str = include_str!("../../../training-data/romanized_fa.txt");
 
 pub const SHORTHAND: &[&str] = &[
     "gg", "wp", "gl", "hf", "glhf", "ggwp", "brb", "afk", "lol", "lmao", "rofl", "ez", "ty", "np",
