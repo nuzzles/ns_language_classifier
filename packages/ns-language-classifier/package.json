@@ -12,6 +12,7 @@
   },
   "files": [
     "dist/index.js", "dist/index.d.ts",
+    "dist/assets.js", "dist/assets.d.ts",
     "dist/loader.js", "dist/loader.d.ts",
     "dist/classifier.js", "dist/classifier_bg.wasm", "dist/ngram.bin"
   ],

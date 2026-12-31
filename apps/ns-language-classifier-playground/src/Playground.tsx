@@ -1,6 +1,6 @@
-import { useLanguageClassifier, type LoadTimings } from "ns-language-classifier";
+import { useLanguageClassifier } from "ns-language-classifier";
 import { Chat } from "./Chat";
-import { ms } from "./time";
+import { Initialization } from "./Initialization";
 
 export function Playground() {
   const state = useLanguageClassifier();
@@ -13,25 +13,10 @@ export function Playground() {
       )}
       {state.status === "ready" && (
         <>
-          <Startup timings={state.classifier.timings} />
+          <Initialization timings={state.classifier.timings} />
           <Chat model={state.classifier} />
         </>
       )}
     </>
-  );
-}
-
-function Startup({ timings }: { timings: LoadTimings }) {
-  const { wasmMs, weightsMs, initializeMs, totalMs } = timings;
-  return (
-    <div id="startup">
-      <strong>Ready in {ms(totalMs)}</strong>
-      <span>WASM and weights load in parallel.</span>
-      <dl>
-        <div><dt>WASM + compile</dt><dd>{ms(wasmMs)}</dd></div>
-        <div><dt>Weights</dt><dd>{ms(weightsMs)}</dd></div>
-        <div><dt>Initialize</dt><dd>{ms(initializeMs)}</dd></div>
-      </dl>
-    </div>
   );
 }

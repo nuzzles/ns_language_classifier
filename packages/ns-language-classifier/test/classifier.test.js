@@ -12,10 +12,24 @@ const assets = {
 };
 const model = await loadClassifier(assets);
 
+test("reports the decoded sizes of both assets", () => {
+  assert.equal(model.timings.wasmBytes, wasm.byteLength);
+  assert.equal(model.timings.weightsBytes, weights.byteLength);
+});
+
 test("the trainer's output ships separately from the WASM binary", async () => {
   const original = new URL("../../../crates/ns_language_classifier_n_gram/ngram.bin", import.meta.url);
   assert.deepEqual(weights, await readFile(original));
   assert.equal(wasm.includes(weights), false);
+});
+
+test("loading new weights reuses WASM without reporting the original work twice", async () => {
+  const { timings } = await loadClassifier({ ...assets, weightsUrl: assets.weightsUrl + "#v2" });
+  assert.equal(timings.wasmBytes, wasm.byteLength);
+  assert.equal(timings.wasmReused, true);
+  assert.equal(timings.wasmNetwork, undefined);
+  assert.equal(timings.compileMs, 0);
+  assert.equal(timings.instantiateMs, 0);
 });
 
 test("bad weights fail without replacing an existing classifier", async () => {

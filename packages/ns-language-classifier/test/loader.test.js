@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import { loadClassifier } from "ns-language-classifier/loader";
+import { networkTiming } from "../dist/assets.js";
+
+test("separates first-byte latency from transfer time and ignores old requests", t => {
+  const entry = {
+    startTime: 10, responseStart: 18, responseEnd: 30,
+    transferSize: 1300, encodedBodySize: 1000, decodedBodySize: 2500,
+  };
+  t.mock.method(performance, "getEntriesByName", () => [entry]);
+  assert.deepEqual(networkTiming("model", 10), {
+    firstByteMs: 8, transferMs: 12, encodedBytes: 1000, cached: false,
+  });
+  assert.equal(networkTiming("model", 31), undefined);
+  entry.transferSize = 0;
+  assert.equal(networkTiming("model", 10).cached, true);
+  entry.responseStart = 0;
+  assert.equal(networkTiming("model", 10), undefined);
+});
 
 test("starts both requests before either resolves and shares work across mounts", async t => {
   const requests = [];
@@ -20,7 +37,9 @@ test("starts both requests before either resolves and shares work across mounts"
   const model = await first;
   assert.equal(await loadClassifier(), model);
   assert.equal(requests.length, 2);
-  const { wasmMs, weightsMs, initializeMs, totalMs } = model.timings;
+  const { wasmMs, weightsMs, compileMs, instantiateMs, initializeMs, totalMs } = model.timings;
+  assert.ok(compileMs >= 0 && instantiateMs >= 0);
+  assert.ok(compileMs + instantiateMs <= wasmMs + 1e-6);
   assert.ok(totalMs >= Math.max(wasmMs, weightsMs));
   assert.ok(initializeMs >= 0 && initializeMs <= totalMs);
 });
@@ -41,6 +60,9 @@ test("retries a failed weights download without fetching WASM again", async t =>
   await assert.rejects(loadClassifier(assets), /Weights download failed.*503/);
   const model = await loadClassifier(assets);
   assert.equal(model.predict("Bonjour").label, "french");
+  const wasm = await stat(new URL("../dist/classifier_bg.wasm", import.meta.url));
+  assert.equal(model.timings.wasmBytes, wasm.size);
+  assert.equal(model.timings.weightsBytes, bytes.byteLength);
   assert.equal(calls, 2);
   assert.ok(wasmCalls <= 1);
 });
