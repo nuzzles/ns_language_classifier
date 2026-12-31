@@ -31,6 +31,15 @@ importers:
       ns-language-classifier:
         specifier: workspace:*
         version: link:../../packages/ns-language-classifier
+      ns-language-classifier-fasttext:
+        specifier: workspace:*
+        version: link:../../packages/ns-language-classifier-fasttext
+      ns-language-classifier-linear:
+        specifier: workspace:*
+        version: link:../../packages/ns-language-classifier-linear
+      ns-language-classifier-lingua:
+        specifier: workspace:*
+        version: link:../../packages/ns-language-classifier-lingua
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -47,6 +56,12 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.0.2
         version: 6.0.2(vite@8.0.13)
+      ns-language-classifier-fasttext-weights:
+        specifier: workspace:*
+        version: link:../../packages/ns-language-classifier-fasttext-weights
+      ns-language-classifier-linear-weights:
+        specifier: workspace:*
+        version: link:../../packages/ns-language-classifier-linear-weights
       ns-language-classifier-weights:
         specifier: workspace:*
         version: link:../../packages/ns-language-classifier-weights

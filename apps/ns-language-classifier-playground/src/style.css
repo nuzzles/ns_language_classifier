@@ -123,3 +123,37 @@ tr { border-bottom: 1px solid #efedf8; }
   td, th { padding-left: 4px; }
   #evaluation th:first-child { overflow-wrap: anywhere; }
 }
+
+.models { margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+.models label { display: flex; align-items: center; gap: 10px; }
+.models select, .models button, #evaluation select {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+  font: 600 14px/1.5 system-ui, sans-serif;
+  padding: 8px 12px;
+  min-height: 39px;
+}
+.models button { background: var(--accent); color: white; border-color: var(--accent); }
+.models button:hover { background: #432aa3; }
+.models button[aria-pressed=true] { color: var(--accent); background: #f3f1ff; }
+.comparison { margin-top: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.comparison td, .comparison th { padding: 7px 8px; }
+.comparison td:last-child { white-space: nowrap; }
+.comparison button { padding: 2px 0; border: 0; font: inherit; font-weight: 600; background: transparent; color: var(--accent); }
+.comparison button:hover { text-decoration: underline; }
+.comparison .selected { background: #f3f1ff; }
+.comparison .selected th { box-shadow: inset 3px 0 var(--accent); }
+.note, .scope { color: #57586a; font-size: 13px; font-weight: 400; }
+.scope { display: flex; align-items: center; gap: 5px; margin: 10px 0; }
+.scope input { accent-color: var(--accent); }
+.detail-heading, .evidence-title { margin-top: 24px; }
+.evidence-title + section { margin-top: 8px; }
+@media (max-width: 480px) {
+  .comparison { font-size: 12px; }
+  .comparison td, .comparison th { padding: 7px 5px; }
+  .comparison button { text-align: left; }
+  .models select, .models button, #evaluation select { padding: 7px; font-size: 13px; }
+  .models label { gap: 6px; }
+}

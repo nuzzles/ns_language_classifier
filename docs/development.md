@@ -30,11 +30,22 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 
 ### Browser playground
 
-The React 19 playground runs the model in your browser. Try a chat message,
-compare word votes and select a trigram to see its training counts.
-**Metrics** shows startup on a shared timeline. **Evaluation** runs the
-same examples as the Rust evaluator and reports accuracy by label and message
-length. Choose the held-out set for comparison or the development set for tuning.
+[Compare all detectors](https://nuzzles.github.io/ns_language_classifier/?compare)
+or pick one from the Model menu. The default page loads only the n-gram model.
+Selecting a model downloads it once. Both fastText modes reuse one instance.
+Lingua has its data built into a roughly 16 MB WASM file before compression.
+Messages stay in the browser.
+
+- **Playground** runs the same message through each selected detector as you type.
+  Try `Hola mundo, ¿cómo estás?` to see what happens when Spanish is excluded.
+  Word votes and trigram counts belong to the original n-gram classifier.
+- **Metrics** compares startup and size. Select a row for the request timeline.
+  Wall time starts when the package requests WASM and excludes the JS import.
+  For isolated measurements, open a fresh page with `?model=linear`,
+  `?model=lingua`, `?model=fasttext`, `?model=restricted` or `?model=classifier`.
+- **Evaluation** compares the same single-language cases on each model, including
+  warm mean time per message across ten passes. Select a model for per-label
+  and length statistics. The original classifier can also score all chat labels.
 
 ### Evaluation data
 
@@ -63,9 +74,9 @@ pnpm dev:playground
 ```
 
 Open [the playground](http://127.0.0.1:8137/). Vite reloads React edits automatically.
-The dev script runs `scripts/package-ns-language-classifier.sh` to train the
-model and build release WASM with `wasm-pack`. It then copies the weights to
-the playground's public directory. Restart it after changing Rust, the npm
+The dev script builds the [detector packages](comparison.md#browser-packages)
+and copies weights and attribution to the public directory. The first build
+requires curl, shasum and network access to download the fastText model. Restart it after changing Rust, the npm
 packages or training data.
 
 - `pnpm check` checks TypeScript and compares WASM predictions with the Rust CLI.

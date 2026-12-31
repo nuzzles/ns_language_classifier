@@ -52,12 +52,25 @@ jobs:
         run: |
           pnpm check
           node scripts/compression.mjs
-          cp packages/ns-language-classifier/dist/classifier_bg.wasm "$RUNNER_TEMP/checked.wasm"
-      - run: pnpm build:playground
+      # Bundle the exact models tested above, without a second training run.
+      - name: Build playground
+        working-directory: apps/ns-language-classifier-playground
+        run: |
+          node prepare.mjs
+          pnpm bundle
       - name: Verify release WASM and weights
         run: |
-          cmp "$RUNNER_TEMP/checked.wasm" apps/ns-language-classifier-playground/dist/assets/*.wasm
-          cmp crates/ns_language_classifier_n_gram/ngram.bin apps/ns-language-classifier-playground/dist/ns-language-classifier/ngram.bin
+          dist=apps/ns-language-classifier-playground/dist
+          data=$dist/ns-language-classifier
+          cmp packages/ns-language-classifier/dist/classifier_bg.wasm "$dist"/assets/classifier_bg-*.wasm
+          for model in linear lingua fasttext; do
+            cmp "packages/ns-language-classifier-$model/dist/${model}_bg.wasm" "$dist/assets/${model}_bg-"*.wasm
+          done
+          cmp crates/ns_language_classifier_n_gram/ngram.bin "$data/ngram.bin"
+          cmp target/linear.bin "$data/linear.bin"
+          cmp target/lid.176.ftz "$data/lid.176.ftz"
+          cmp training-data/CREDITS.txt "$data/CREDITS.txt"
+          cmp packages/ns-language-classifier-fasttext-weights/CREDITS.txt "$data/fasttext-credits.txt"
           git diff --exit-code
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'

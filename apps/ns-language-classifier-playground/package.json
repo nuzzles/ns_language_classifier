@@ -4,14 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "prepare:assets": "pnpm -w build:wasm --release && copy-ns-language-classifier-weights --output public",
+    "prepare:assets": "pnpm -w build:wasm --release && pnpm -w build:detectors && node prepare.mjs",
     "dev": "pnpm prepare:assets && vite",
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.js",
-    "build": "pnpm prepare:assets && tsc --noEmit && vite build"
+    "build": "pnpm prepare:assets && pnpm bundle",
+    "bundle": "tsc --noEmit && vite build"
   },
   "dependencies": {
     "ns-language-classifier": "workspace:*",
+    "ns-language-classifier-linear": "workspace:*",
+    "ns-language-classifier-lingua": "workspace:*",
+    "ns-language-classifier-fasttext": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -20,6 +24,8 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "6.0.2",
     "ns-language-classifier-weights": "workspace:*",
+    "ns-language-classifier-linear-weights": "workspace:*",
+    "ns-language-classifier-fasttext-weights": "workspace:*",
     "typescript": "catalog:",
     "vite": "8.0.13"
   }

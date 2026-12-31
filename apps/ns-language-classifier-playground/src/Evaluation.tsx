@@ -1,24 +1,75 @@
-import type { Classifier } from "ns-language-classifier";
 import { useMemo, useState } from "react";
+import { names, type ViewProps, type Detector, type Id } from "./detectors";
 import { displayName } from "./displayName";
-import { evaluate, type Dataset } from "./evaluate";
+import { evaluate, warmAverage, type Dataset } from "./evaluate";
+import { ModelRow } from "./ModelRow";
 
-export function Evaluation({ model }: { model: Classifier }) {
+function score(stats: ReturnType<typeof evaluate>) {
+  return `${stats.correct}/${stats.total} · ${(100 * stats.correct / stats.total).toFixed(1)}%`;
+}
+
+function Summary({ model, dataset, id, selected, onSelect }: Omit<ViewProps, "entries"> & {
+  id: Id; model: Detector; dataset: Dataset;
+}) {
+  const result = useMemo(() => {
+    const stats = evaluate(model, dataset, true);
+    return { stats, time: warmAverage(model, dataset) };
+  }, [model, dataset]);
+  return (
+    <ModelRow id={id} selected={selected} onSelect={onSelect}>
+      <td>{score(result.stats)}</td>
+      <td>{result.time.toFixed(1)} µs</td>
+    </ModelRow>
+  );
+}
+
+export function Evaluation({ entries, selected, onSelect }: ViewProps) {
   const [dataset, setDataset] = useState<Dataset>("holdout");
-  const stats = useMemo(() => evaluate(model, dataset), [model, dataset]);
+  const current = entries.find(entry => entry.id === selected)?.model;
   return (
     <section id="evaluation" aria-label="Evaluation results">
       <div className="line">
+        <h2>Single-language comparison</h2>
         <select aria-label="Evaluation dataset" value={dataset}
           onChange={event => setDataset(event.target.value as Dataset)}>
           <option value="holdout">Held-out set</option>
           <option value="development">Development set</option>
         </select>
-        <strong>{stats.correct}/{stats.total} correct · {(100 * stats.correct / stats.total).toFixed(1)}%</strong>
       </div>
       <p>{dataset === "holdout"
         ? "These synthetic messages were kept separate from training and tuning. Real chats may differ."
         : "These examples helped tune the classifier. Accuracy on new chats may differ."}</p>
+      <table className="comparison" aria-label="Single-language scores">
+        <thead><tr><th>Model</th><th>Correct</th><th>Warm mean</th></tr></thead>
+        <tbody>
+          {entries.map(({ id, model }) => model && (
+            <Summary key={id} id={id} model={model} dataset={dataset} selected={selected} onSelect={onSelect} />
+          ))}
+        </tbody>
+      </table>
+      <p>Every model sees the same English, French and Persian messages. Abstentions count as misses.
+        Times average ten warm passes in this browser.</p>
+      {current && <Details key={selected} id={selected} model={current} dataset={dataset} />}
+    </section>
+  );
+}
+
+function Details({ id, model, dataset }: { id: Id; model: Detector; dataset: Dataset }) {
+  const [full, setFull] = useState(true);
+  const includeChat = Boolean(model.chat) && full;
+  const stats = useMemo(() => evaluate(model, dataset, !includeChat), [model, dataset, includeChat]);
+  return (
+    <>
+      <div className="line detail-heading">
+        <h2>{names[id]} · {includeChat ? "All chat labels" : "Single language"}</h2>
+        <strong>{score(stats)} correct</strong>
+      </div>
+      {model.chat && (
+        <label className="scope">
+          <input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)} />
+          Include the seven extra chat labels (N-gram only)
+        </label>
+      )}
       <table aria-label="Results by expected label">
         <thead>
           <tr>
@@ -59,6 +110,6 @@ export function Evaluation({ model }: { model: Classifier }) {
       {stats.predictedMixed > 0 && (
         <p>Across all cases, {stats.falseMixed} of {stats.predictedMixed} mixed predictions were incorrect.</p>
       )}
-    </section>
+    </>
   );
 }
