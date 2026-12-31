@@ -7,7 +7,9 @@ import { Initialization } from "./Initialization";
 const tabs = ["Playground", "Metrics", "Evaluation"] as const;
 
 export function Playground() {
-  const state = useLanguageClassifier();
+  const state = useLanguageClassifier({
+    weightsUrl: `${import.meta.env.BASE_URL}ns-language-classifier/ngram.bin`,
+  });
   const [active, setActive] = useState<typeof tabs[number]>("Playground");
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {

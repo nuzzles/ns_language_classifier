@@ -56,3 +56,22 @@ jobs:
           cmp "$RUNNER_TEMP/checked.wasm" apps/ns-language-classifier-playground/dist/assets/*.wasm
           cmp crates/ns_language_classifier_n_gram/ngram.bin apps/ns-language-classifier-playground/dist/ns-language-classifier/ngram.bin
           git diff --exit-code
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push'
+        with:
+          path: apps/ns-language-classifier-playground/dist
+
+  deploy:
+    name: Publish playground
+    if: github.event_name == 'push'
+    needs: [rust, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

@@ -12,6 +12,7 @@ function brotliSize(asset: string) {
 }
 
 export default defineConfig({
+  base: "./",
   plugins: [react()],
   define: {
     __BROTLI_BYTES__: JSON.stringify({
