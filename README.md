@@ -16,11 +16,29 @@ cargo run --locked --release -- "Bonjour, comment ça va ?"
 cargo run --locked --release -p ns_language_classifier_eval
 ```
 
+With no arguments, the CLI reads one message per line from standard input.
+Use `cargo run -- --help` for options.
+
+### Training
+
+The CLI, evaluator and browser use the same checked-in weights. After editing
+the word lists in `crates/ns_languages/data`, regenerate them with the trainer.
+
+```sh
+cargo run --locked -p ns_language_classifier_ngram_train
+```
+
+The trainer counts sequences of two to four characters in each language and
+writes sorted tables to `crates/ns_language_classifier_n_gram/weights.rs`.
+For example, a trigram that occurs in more French words gives French a larger
+share of its vote. Commit the updated weights with the vocabulary change.
+
 ### Browser demo
 
 The React demo in `apps/ns-language-classifier-demo` uses the local npm package
-`@nuzzles/ns-language-classifier-wasm`. Cargo counts the n-grams at build time and
-embeds the same tables in the CLI and WebAssembly. Messages stay in your browser.
+`@nuzzles/ns-language-classifier-wasm`. The packaging script in `scripts/package.rs`
+runs the trainer, then builds the classifier library with `wasm-pack`.
+Messages stay in your browser.
 
 With Node.js 22.22+ and pnpm installed, run these commands from the repository root.
 
