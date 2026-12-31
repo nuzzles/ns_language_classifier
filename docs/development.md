@@ -115,3 +115,31 @@ The file sizes table compares the response body before decompression with
 the uncompressed file and a Brotli quality 11 measurement made at build time.
 The server controls HTTP compression. For cross-origin assets, set
 `Timing-Allow-Origin` to let the browser expose network timings.
+
+### Experimental linear n-gram classifier
+
+Train on the CPU and compare the resulting weights with the shipped model.
+
+```sh
+cargo run --release --locked -p ns_language_classifier_linear_train
+cargo run --release --locked -p ns_language_classifier_eval -- --holdout --linear target/linear.bin
+```
+
+Both models read the same vocabulary. The linear trainer starts with zero
+scores for each language. For each word it adds the scores of its character
+fragments. When a French word like `bonjour` gets a low French score, training
+increases that score for fragments like `bon`. Other examples can pull the same
+weight in the opposite direction. Burn computes these adjustments from the
+cross-entropy loss. AdaGrad updates the weights over 20 passes.
+
+Hashing puts fragments into 8,192 rows. Collisions share coefficients. Each
+row holds three little-endian f32 scores in language order. With the eight-byte
+`NSLIN001` header, the file is 98,312 bytes. The Rust inference crate sums
+these rows without Burn. Keep the [source credits](../training-data/CREDITS.txt)
+with any copies of the trained model.
+
+The first table covers all chat labels for the shipped model. The comparison
+uses only single-language messages. Each model receives the same raw strings.
+A tie, abstention or other label counts as a miss. The linear classifier has no
+mixed, unsupported or shorthand rules, so these scores alone cannot tell us
+whether it would be a good chat hint. Timings exclude training and loading.
