@@ -10,6 +10,7 @@
     "pack:wasm": "pnpm build:wasm --release && pnpm --filter ns-language-classifier pack",
     "dev:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground dev",
     "build:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground build",
+    "bench:compression": "pnpm build:wasm --check && node scripts/compression.mjs",
     "check": "pnpm build:wasm --check && pnpm -r check && pnpm -r test"
   }
 }
