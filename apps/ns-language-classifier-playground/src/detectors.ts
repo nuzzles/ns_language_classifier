@@ -75,9 +75,3 @@ export function useDetectors() {
 
   return { entries: rows, retry };
 }
-
-export interface ViewProps {
-  entries: Entry[];
-  selected: Id;
-  onSelect: (id: Id) => void;
-}

@@ -1,65 +1,86 @@
-import { useMemo, useState } from "react";
-import { names, type ViewProps } from "./detectors";
+import { useMemo, type CSSProperties } from "react";
+import { groups, names, origin, type Id } from "./detectors";
 import { displayName } from "./displayName";
-import { evaluate, warmAverage, type Dataset } from "./evaluate";
-import { Initialization } from "./Initialization";
-import { Origin } from "./ModelRow";
-import { Metrics, type Result } from "./Metrics";
+import { evaluate } from "./evaluate";
+import { Chart, Legend, ReportHeader, type ReportProps } from "./Report";
 
-export function Evaluation({ entries, selected, onSelect }: ViewProps) {
-  const [dataset, setDataset] = useState<Dataset>("holdout");
-  // Benchmark once after the downloads settle. Timing partial results on each
-  // arrival would block other models from initializing on the main thread.
-  const results = useMemo(() => {
-    if (entries.some(entry => !entry.model && !entry.error)) return [];
-    return entries.flatMap(({ id, model }) => {
-      if (!model) return [];
-      const stats = evaluate(model, dataset);
-      return [{ id, model, stats, time: warmAverage(model, dataset) }];
-    });
-  }, [entries, dataset]);
-  const current = results.find(row => row.id === selected);
-  const pending = entries.filter(entry => !entry.model && !entry.error);
+type Result = { id: Id; stats: ReturnType<typeof evaluate> };
+
+export function Evaluation({ entries, dataset, setDataset }: ReportProps) {
+  const results = useMemo(() => entries.flatMap(({ id, model }) =>
+    model ? [{ id, stats: evaluate(model, dataset) }] : []
+  ), [entries, dataset]);
+  const labels = results[0].stats.labels;
+  const chart = {
+    results,
+    description: ({ stats }: Result) => stats.correct + " of " + stats.total + " correct",
+    details: (row: Result) => <Details {...row} />,
+  };
+
   return (
-    <section id="evaluation" aria-label="Evaluation results">
-      <div className="line">
-        <h2>Chat evaluation</h2>
-        <select aria-label="Evaluation dataset" value={dataset}
-          onChange={event => setDataset(event.target.value as Dataset)}>
-          <option value="holdout">Held-out set</option>
-          <option value="development">Development set</option>
-        </select>
+    <>
+      <ReportHeader title="Chat evaluation" dataset={dataset} setDataset={setDataset}>
+        {dataset === "holdout"
+          ? "Synthetic messages kept separate from training and tuning. Real chats may differ."
+          : "Development messages used to tune the shared Netspeak chat rules."}
+      </ReportHeader>
+      <Legend>Open a row for mistakes, precision, recall and F1.</Legend>
+      <div className="charts">
+        <Chart {...chart} title="Correct chat labels" note="Higher is better across all ten labels."
+          value={({ stats }) => stats.correct / stats.total} limit={1}
+          format={(v, { stats }) => <>{stats.correct}/{stats.total} · {(100 * v).toFixed(1)}%</>} />
+        <Chart {...chart} title="Wrong language hints" note="Incorrect English, French or Persian hints out of all hints."
+          value={({ stats }) => stats.wrongHints}
+          format={(v, { stats }) => v + " of " + stats.offered} />
       </div>
-      <p>{dataset === "holdout"
-        ? "152 synthetic messages kept separate from training and tuning. Real chats may differ."
-        : "92 development messages used to tune the chat rules."} All models use Netspeak chat rules.</p>
-      <p><Origin id="classifier" /> N-gram and Burn linear · <Origin id="lingua" /> Lingua and fastText</p>
-      {pending.length > 0 && <p role="status">Loading {pending.map(r => names[r.id]).join(", ")}…</p>}
-      {results.length > 0 && (
-        <>
-          <Metrics results={results} selected={selected} onSelect={onSelect} />
-          <h2>Model details</h2>
-          <div className="detail-models">
-            {results.map(({ id }) => (
-              <button key={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>{names[id]} <Origin id={id} /></button>
-            ))}
-          </div>
-        </>
-      )}
-      {current && (
-        <div className="details" key={selected}>
-          <Details {...current} />
-          <Initialization id={selected} timings={current.model.timings} />
+      <section className="panel mt-5 p-4 sm:p-6">
+        <h2>Correct by label</h2>
+        <p className="note mt-1 mb-3">Brighter cells mean more correct answers.</p>
+        <div style={{ "--models": results.length } as CSSProperties}>
+          <table className="heatmap" aria-label="Correct by label">
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                {Object.keys(groups).map(group => {
+                  const count = results.filter(({ id }) => origin(id) === group).length;
+                  return count > 0 && <th key={group} data-origin={group} colSpan={count} style={{ gridColumn: "span " + count }}>{group}</th>;
+                })}
+              </tr>
+              <tr>
+                <th>Expected</th>
+                {results.map(({ id }) => (
+                  <th key={id} scope="col">
+                    {names[id]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {labels.map(({ label }, i) => (
+                <tr key={label}>
+                  <th scope="row">{displayName(label)}</th>
+                  {results.map(({ id, stats }) => {
+                    const { correct, expected, recall } = stats.labels[i];
+                    return (
+                      <td key={id} style={{ backgroundColor: `rgba(98, 210, 183, ${recall ** 2})`,
+                        color: recall >= 0.72 ? "#081f1b" : "inherit" }}>
+                        {correct}/{expected}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
-    </section>
+      </section>
+    </>
   );
 }
 
-function Details({ id, stats }: Result) {
+function Details({ stats }: Result) {
   return (
     <div>
-      <h3>{names[id]} · {stats.correct} of {stats.total} correct</h3>
       <details>
         <summary>Inspect {stats.mistakes.length} mistakes</summary>
         <table className="mistakes" aria-label="Misclassified messages">

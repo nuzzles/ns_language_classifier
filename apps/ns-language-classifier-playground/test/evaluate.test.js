@@ -87,3 +87,11 @@ test("a correct abstention counts toward accuracy without offering a hint", () =
   assert.equal(stats.wrongHints, 0);
   assert.equal(stats.correct, cases.ambiguous.length);
 });
+
+test("comparison warms up the model without an evaluation run", () => {
+  const messages = Object.values(cases).flat();
+  const calls = [];
+  warmAverage({ predict(text) { calls.push(text); return { label: "unknown" }; } }, "development");
+  // One warm-up followed by ten timed passes, all on the same messages.
+  assert.deepEqual(calls, Array(11).fill(messages).flat());
+});

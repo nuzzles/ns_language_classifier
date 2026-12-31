@@ -31,19 +31,22 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 ### Browser playground
 
 The [playground](https://nuzzles.github.io/ns_language_classifier/) runs all five
-modes on each message in the browser. Try `Je suis very tired` and pick a model
-under the chat box to see how its words voted. The Netspeak group contains
-the count model and Burn linear. The external group contains Lingua and the
-two fastText modes. The count model also shows
-trigram counts. Both fastText modes share one download. Lingua embeds its data
-in roughly 16 MB of uncompressed WASM.
+modes on each message in the browser. Choose a message from Examples or type
+your own. Open a prediction to see its word votes. N-gram also shows trigram
+counts. Netspeak models include N-gram and Burn linear. External models include
+Lingua and the two fastText modes, which share one download. Lingua embeds its
+data in roughly 16 MB of uncompressed WASM.
 
-[Evaluation](https://nuzzles.github.io/ns_language_classifier/?evaluation)
-compares all ten labels, wrong hints, speed and size. Select a model to inspect
-mistakes and the startup timeline. Warm times average ten passes through the
-selected dataset. Startup measures wall time from each package's first request
-and excludes its JavaScript import. Models load concurrently and can compete
-for bandwidth. Cached files can load faster.
+[Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison)
+shows speed, startup and file sizes. Open a chart row for the timeline and
+download details. Warm times average ten passes over the selected dataset.
+Startup measures wall time from each package's first request and excludes
+its JavaScript import. Models load concurrently and can compete for bandwidth.
+Cached files can load faster.
+
+[Eval](https://nuzzles.github.io/ns_language_classifier/?evaluation) compares
+all ten chat labels and wrong language hints. Open a row for mistakes,
+precision, recall and F1.
 
 ### Evaluation data
 
