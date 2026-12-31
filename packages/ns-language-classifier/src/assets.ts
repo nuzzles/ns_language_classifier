@@ -1,4 +1,6 @@
 export interface NetworkTiming {
+  /** Request start relative to the start of classifier initialization. */
+  startMs: number;
   firstByteMs: number;
   transferMs: number;
   /** Response body size before decompression, excluding headers. */
@@ -13,6 +15,7 @@ export function networkTiming(url: string, start: number): NetworkTiming | undef
   const entry = entries.at(-1);
   if (!entry?.responseStart || entry.startTime < start || entry.responseEnd < entry.responseStart) return;
   return {
+    startMs: entry.startTime - start,
     firstByteMs: entry.responseStart - entry.startTime,
     transferMs: entry.responseEnd - entry.responseStart,
     encodedBytes: entry.encodedBodySize,

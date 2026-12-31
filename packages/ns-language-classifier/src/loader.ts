@@ -111,7 +111,7 @@ let current: { wasmUrl: string; weightsUrl: string; result: Promise<Classifier> 
 
 export function loadClassifier({
   wasmUrl = new URL("./classifier_bg.wasm", import.meta.url).href,
-  weightsUrl = new URL("./ngram.bin", import.meta.url).href,
+  weightsUrl = "/ns-language-classifier/ngram.bin",
 }: Assets = {}): Promise<Classifier> {
   if (current?.wasmUrl === wasmUrl && current.weightsUrl === weightsUrl) return current.result;
 

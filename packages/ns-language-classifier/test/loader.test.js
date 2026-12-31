@@ -4,14 +4,16 @@ import test from "node:test";
 import { loadClassifier } from "ns-language-classifier/loader";
 import { networkTiming } from "../dist/assets.js";
 
+const weights = new URL(import.meta.resolve("ns-language-classifier-weights/ngram.bin"));
+
 test("separates first-byte latency from transfer time and ignores old requests", t => {
   const entry = {
     startTime: 10, responseStart: 18, responseEnd: 30,
     transferSize: 1300, encodedBodySize: 1000, decodedBodySize: 2500,
   };
   t.mock.method(performance, "getEntriesByName", () => [entry]);
-  assert.deepEqual(networkTiming("model", 10), {
-    firstByteMs: 8, transferMs: 12, encodedBytes: 1000, cached: false,
+  assert.deepEqual(networkTiming("model", 7), {
+    startMs: 3, firstByteMs: 8, transferMs: 12, encodedBytes: 1000, cached: false,
   });
   assert.equal(networkTiming("model", 31), undefined);
   entry.transferSize = 0;
@@ -24,15 +26,16 @@ test("starts both requests before either resolves and shares work across mounts"
   const requests = [];
   const { promise, resolve } = Promise.withResolvers();
   t.mock.method(globalThis, "fetch", async url => {
-    requests.push(new URL(url).pathname.split("/").pop());
+    requests.push(url);
     await promise;
-    const type = url.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
-    return new Response(await readFile(new URL(url)), { headers: { "Content-Type": type } });
+    if (url === "/ns-language-classifier/ngram.bin") return new Response(await readFile(weights));
+    return new Response(await readFile(new URL(url)), { headers: { "Content-Type": "application/wasm" } });
   });
 
   const first = loadClassifier();
   assert.equal(loadClassifier(), first);
-  assert.deepEqual(requests.sort(), ["classifier_bg.wasm", "ngram.bin"]);
+  assert.match(requests[0], /classifier_bg\.wasm$/);
+  assert.equal(requests[1], "/ns-language-classifier/ngram.bin");
   resolve();
   const model = await first;
   assert.equal(await loadClassifier(), model);
@@ -46,7 +49,7 @@ test("starts both requests before either resolves and shares work across mounts"
 
 test("retries a failed weights download without fetching WASM again", async t => {
   const assets = { weightsUrl: "https://example.test/weights.bin" };
-  const bytes = await readFile(new URL("../dist/ngram.bin", import.meta.url));
+  const bytes = await readFile(weights);
   let calls = 0;
   let wasmCalls = 0;
   t.mock.method(globalThis, "fetch", async url => {

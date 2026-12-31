@@ -7,14 +7,13 @@
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./loader": { "types": "./dist/loader.d.ts", "default": "./dist/loader.js" },
-    "./classifier_bg.wasm": "./dist/classifier_bg.wasm",
-    "./ngram.bin": "./dist/ngram.bin"
+    "./classifier_bg.wasm": "./dist/classifier_bg.wasm"
   },
   "files": [
     "dist/index.js", "dist/index.d.ts",
     "dist/assets.js", "dist/assets.d.ts",
     "dist/loader.js", "dist/loader.d.ts",
-    "dist/classifier.js", "dist/classifier_bg.wasm", "dist/ngram.bin"
+    "dist/classifier.js", "dist/classifier_bg.wasm"
   ],
   "scripts": {
     "build": "tsc",
@@ -22,11 +21,12 @@
     "test": "node --test test/*.test.js"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "19.2.14",
-    "react": "19.2.6",
-    "typescript": "5.9.3"
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "ns-language-classifier-weights": "workspace:*",
+    "typescript": "catalog:"
   }
 }

@@ -5,7 +5,7 @@ import test from "node:test";
 import { loadClassifier } from "ns-language-classifier/loader";
 
 const wasm = await readFile(new URL("../dist/classifier_bg.wasm", import.meta.url));
-const weights = await readFile(new URL("../dist/ngram.bin", import.meta.url));
+const weights = await readFile(new URL(import.meta.resolve("ns-language-classifier-weights/ngram.bin")));
 const assets = {
   wasmUrl: `data:application/wasm;base64,${wasm.toString("base64")}`,
   weightsUrl: `data:application/octet-stream;base64,${weights.toString("base64")}`,

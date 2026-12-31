@@ -4,20 +4,23 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "pnpm -w build:wasm --release && vite",
+    "prepare:assets": "pnpm -w build:wasm --release && copy-ns-language-classifier-weights --output public",
+    "dev": "pnpm prepare:assets && vite",
     "check": "tsc --noEmit",
-    "build": "pnpm -w build:wasm --release && tsc --noEmit && vite build"
+    "test": "node --test test/*.test.js",
+    "build": "pnpm prepare:assets && tsc --noEmit && vite build"
   },
   "dependencies": {
     "ns-language-classifier": "workspace:*",
-    "react": "19.2.6",
-    "react-dom": "19.2.6"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "6.0.2",
-    "typescript": "5.9.3",
+    "ns-language-classifier-weights": "workspace:*",
+    "typescript": "catalog:",
     "vite": "8.0.13"
   }
 }

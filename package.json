@@ -4,6 +4,8 @@
   "packageManager": "pnpm@11.4.0",
   "scripts": {
     "train": "cargo run --locked -p ns_language_classifier_ngram_train --",
+    "build:weights": "pnpm train && pnpm --filter ns-language-classifier-weights build",
+    "pack:weights": "pnpm build:weights && pnpm --filter ns-language-classifier-weights pack",
     "build:wasm": "./scripts/package-ns-language-classifier.sh",
     "pack:wasm": "pnpm build:wasm --release && pnpm --filter ns-language-classifier pack",
     "dev:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground dev",
