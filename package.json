@@ -10,6 +10,6 @@
     "pack:wasm": "pnpm build:wasm --release && pnpm --filter ns-language-classifier pack",
     "dev:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground dev",
     "build:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground build",
-    "check": "pnpm build:wasm && pnpm -r check && pnpm -r test"
+    "check": "pnpm build:wasm --check && pnpm -r check && pnpm -r test"
   }
 }

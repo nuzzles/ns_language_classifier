@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust and model weights
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      # The trainer tests compare the checked-in archive with a fresh in-memory build.
+      - run: cargo test --workspace --locked
+      - run: cargo build --workspace --locked
+      - run: cargo run --locked --release -p ns_language_classifier_eval
+
+  browser:
+    name: WASM, TypeScript and playground
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.14.0
+      - run: pnpm install --frozen-lockfile
+      - name: Test the release package
+        run: |
+          pnpm check
+          cp packages/ns-language-classifier/dist/classifier_bg.wasm "$RUNNER_TEMP/checked.wasm"
+      - run: pnpm build:playground
+      - name: Verify release WASM and weights
+        run: |
+          cmp "$RUNNER_TEMP/checked.wasm" apps/ns-language-classifier-playground/dist/assets/*.wasm
+          cmp crates/ns_language_classifier_n_gram/ngram.bin apps/ns-language-classifier-playground/dist/ns-language-classifier/ngram.bin
+          git diff --exit-code
