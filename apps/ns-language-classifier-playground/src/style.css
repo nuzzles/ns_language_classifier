@@ -75,6 +75,7 @@ table { width: 100%; margin-top: 8px; border-collapse: collapse; text-align: rig
 td, th { padding: 6px 0 6px 8px; font-weight: 400; }
 th:first-child { text-align: left; padding-left: 0; }
 thead { color: #57586a; font-size: 13px; }
+tfoot td, tfoot th { font-weight: 600; }
 tr { border-bottom: 1px solid #efedf8; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; color: #57586a; }
