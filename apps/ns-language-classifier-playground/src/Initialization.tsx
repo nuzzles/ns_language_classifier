@@ -1,5 +1,5 @@
 import type { LoadTimings, NetworkTiming } from "ns-language-classifier";
-import { type Id, names } from "./detectors";
+import { type Id } from "./detectors";
 import { ms } from "./time";
 
 declare const __BROTLI_BYTES__: Record<Exclude<Id, "restricted">, { wasm: number; weights: number }>;
@@ -40,7 +40,7 @@ export function Initialization({ timings, id }: { timings: LoadTimings; id: Id }
 
   return (
     <section id="startup" aria-labelledby="initialization">
-      <h2 id="initialization">Initialization · {names[id]}</h2>
+      <h2 id="initialization">Initialization</h2>
       <div className="legend">
         <span className="wait">Waiting for first byte</span>
         <span className="transfer">Download</span>

@@ -1,11 +1,14 @@
-import { descriptions, groups, names, type Id, type ViewProps } from "./detectors";
-import { ModelRow } from "./ModelRow";
-import { useMemo, useRef, useState } from "react";
-import { Trigrams, WordVotes } from "./Evidence";
+import { useMemo, useRef } from "react";
+import { Activity, BookOpen, ChevronDown, ChevronRight, Eraser, LockKeyhole, MessageSquareText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Textarea } from "@/components/ui/textarea";
+import { descriptions, groups, names, type Entry } from "./detectors";
+import { Evidence } from "./Evidence";
 import { displayName } from "./displayName";
+import { ModelDetails } from "./ModelDetails";
 import { ms } from "./time";
 
-const languages = ["English", "French", "Persian"];
 const examples = [
   ["Hey, are you free?", "English"],
   ["Bonjour, comment ça va ?", "French"],
@@ -19,98 +22,108 @@ const examples = [
   ["zqxwvv", "Unknown"],
 ];
 
-const explanations: Record<string, string> = {
-  possible_transliteration: "Several words resemble Persian written with Latin letters.",
-  unknown: "There’s too little evidence to identify the message.",
-  unsupported: "The script or vocabulary suggests another language.",
-  non_linguistic: "No words remain after filtering links, mentions, numbers and symbols.",
-  shorthand: "All the words are common chat abbreviations.",
-  ambiguous: "There’s too little distinctive text. Try adding a few words.",
-  mixed: "Different words point to different languages.",
-};
+function predict(entry: Entry, text: string) {
+  if (!entry.model || !text) return;
+  const start = performance.now();
+  const prediction = entry.model.predict(text);
+  return { prediction, duration: performance.now() - start };
+}
 
-export function Chat({ entries, selected, onSelect }: ViewProps) {
+export const defaultMessage = examples[3][0];
+
+export function Chat({ entries, message, setMessage }: {
+  entries: Entry[];
+  message: string;
+  setMessage: (message: string) => void;
+}) {
   const input = useRef<HTMLTextAreaElement>(null);
-  const [message, setMessage] = useState(examples[3][0]);
+  const pickedExample = useRef(false);
   const text = message.trim();
-  const results = useMemo(() => entries.map(({ id, model, error }) => {
-    if (!model || !text) return { id, error };
-    const start = performance.now();
-    const prediction = model.predict(text);
-    return { id, prediction, duration: performance.now() - start };
-  }), [entries, text]);
-  const prediction = results.find(row => row.id === selected)?.prediction;
-  const model = entries.find(entry => entry.id === selected)?.model;
-  const grams = text ? model?.trigrams?.(text) ?? [] : [];
-
-  function fill(text: string) {
-    setMessage(text);
-    input.current?.focus({ preventScroll: true });
-  }
+  const results = useMemo(() => entries.map(entry => ({
+    ...entry, result: predict(entry, text),
+  })), [entries, text]);
+  const labels = results.flatMap(row => row.result ? [row.result.prediction.label] : []);
+  const unanimous = labels.length === entries.length && new Set(labels).size === 1;
 
   return (
     <>
-      <div className="pane composer">
-        <div className="pane-title line">
-          <label htmlFor="message">Chat message</label>
-          <button id="clear" disabled={!message} onClick={() => fill("")}>Clear</button>
-        </div>
-        <textarea
-          id="message" ref={input} dir="auto" rows={4} maxLength={1000}
-          placeholder="Type a message…" spellCheck={false} autoComplete="off"
-          autoCorrect="off" autoCapitalize="off" value={message}
-          onChange={event => setMessage(event.target.value)}
-        />
-        <div className="models line">
-          <label>Model
-            <select value={selected} onChange={event => onSelect(event.target.value as Id)}>
-              {Object.entries(groups).map(([group, models]) => (
-                <optgroup key={group} label={group}>
-                  {models.map(id => <option key={id} value={id}>{names[id]}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <span>{message.length} / 1000</span>
-        </div>
+      <div className="intro">
+        <h1>Chat playground</h1>
+        <p>Type a message to compare predictions. Open a result to see how the model voted.</p>
       </div>
-      <div className="pane output">
-        <h2 className="pane-title">Live predictions</h2>
-        <table className="comparison" aria-label="Live predictions" aria-live="polite">
-          <thead><tr><th>Model</th><th>Chat label</th><th>Time</th></tr></thead>
-          <tbody>
-            {results.map(({ id, prediction, duration, error }) => (
-              <ModelRow key={id} id={id} selected={selected} onSelect={onSelect}>
-                <td title={error}>{prediction ? displayName(prediction.label)
-                  : error ? "Unavailable" : text ? "Loading…" : "Waiting for text"}</td>
-                <td>{duration === undefined ? "—" : ms(duration)}</td>
-              </ModelRow>
+      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        <section className="panel flex min-w-0 flex-col">
+          <div className="panel-heading">
+            <label htmlFor="message"><MessageSquareText />Message</label>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm"><BookOpen />Examples<ChevronDown className="size-3.5" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" collisionPadding={12} className="w-80 max-w-[90vw] rounded-xl p-1.5"
+                onCloseAutoFocus={event => {
+                  if (!pickedExample.current) return;
+                  pickedExample.current = false;
+                  event.preventDefault();
+                  input.current?.focus({ preventScroll: true });
+                }}>
+                {examples.map(([example, category]) => (
+                  <DropdownMenuItem key={example} onSelect={() => {
+                    pickedExample.current = true;
+                    setMessage(example);
+                  }}
+                    className="cursor-pointer justify-between rounded-lg py-2">
+                    <bdi>{example}</bdi><span className="text-xs text-muted-foreground">{category}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <Textarea
+            id="message" ref={input} dir="auto" rows={2} maxLength={1000}
+            className="field-sizing-fixed min-h-24 flex-1 resize-none rounded-none border-0 p-5 text-xl leading-relaxed shadow-none focus-visible:ring-0 md:p-6 md:text-2xl dark:bg-transparent"
+            placeholder="Type a message…" spellCheck={false} autoComplete="off"
+            autoCorrect="off" autoCapitalize="off" value={message}
+            onChange={event => setMessage(event.target.value)}
+          />
+          <div className="flex items-center justify-between px-4 py-3 text-muted-foreground">
+            <Button variant="ghost" size="sm" disabled={!message} onClick={() => {
+              setMessage("");
+              input.current?.focus();
+            }}><Eraser />Clear</Button>
+            <span className="font-mono text-xs">{message.length} / 1000</span>
+          </div>
+        </section>
+        <section className="panel pb-3" aria-labelledby="live">
+          <div className="panel-heading">
+            <h2 id="live"><Activity />Live predictions</h2>
+            {unanimous && <span className="text-xs font-medium text-emerald-300">All agree</span>}
+          </div>
+          <div aria-live="polite">
+            {Object.entries(groups).map(([group, ids]) => (
+              <div key={group} data-origin={group}>
+                <h3 className="origin mx-5 mt-5 mb-1">{group}</h3>
+                {results.filter(row => ids.some(id => id === row.id)).map(({ id, result, model, error }) => (
+                  <ModelDetails key={id} id={id} description={descriptions[id]} trigger={
+                    <button className="prediction" disabled={!result} title={error}>
+                      <span>{names[id]}</span>
+                      {result ? <span className="label" data-label={result.prediction.label}>{displayName(result.prediction.label)}</span>
+                        : <span className="text-muted-foreground">{error ? "Unavailable" : !model ? "Loading…" : "Waiting for text"}</span>}
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </button>
+                  }>
+                    {result && model && (
+                      <Evidence model={model} text={text} prediction={result.prediction} time={ms(result.duration)} />
+                    )}
+                  </ModelDetails>
+                ))}
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+        </section>
       </div>
-      <div className="pane samples">
-        <h2 className="pane-title" id="examples">Try these examples</h2>
-        <div id="samples" role="group" aria-labelledby="examples">
-          {examples.map(([example, category]) => (
-            <button key={example} aria-pressed={text === example} onClick={() => fill(example)}>
-              <bdi>{example}</bdi><span>{category}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="pane inspector">
-        <h2 className="pane-title line">
-          {names[selected]}
-          <span>{prediction && displayName(prediction.label)}</span>
-        </h2>
-        <p id="reason">
-          {prediction ? explanations[prediction.label] ?? descriptions[selected]
-            : text ? "" : "Type a message or try an example."}
-        </p>
-        <WordVotes languages={languages} prediction={prediction ?? null} />
-        {grams.length > 0 && <Trigrams key={message} languages={languages} grams={grams} />}
-      </div>
+      <p className="mt-5 flex items-center gap-2 text-[13px] text-muted-foreground">
+        <LockKeyhole className="size-3.5" />Messages stay in your browser.
+      </p>
     </>
   );
 }

@@ -5,7 +5,7 @@
 Compare how five classifier modes handle Netspeak chat. Each returns one of
 ten labels, including mixed languages, shorthand and ambiguous messages.
 
-[Playground](https://nuzzles.github.io/ns_language_classifier/) · [Evaluation](https://nuzzles.github.io/ns_language_classifier/?evaluation) · [Roadmap](ROADMAP.md)
+[Playground](https://nuzzles.github.io/ns_language_classifier/) · [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) · [Eval](https://nuzzles.github.io/ns_language_classifier/?evaluation) · [Roadmap](ROADMAP.md)
 
 ## Development
 

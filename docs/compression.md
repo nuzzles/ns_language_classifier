@@ -22,4 +22,4 @@ Keep the release build and serve both files with HTTP compression. Browsers
 decompress them automatically and can still stream WASM compilation.
 GitHub Pages chose gzip for both in a request accepting gzip and Brotli.
 The observed response bodies totaled 252,552 bytes. Toolchains, CDN settings
-and cached responses can change the numbers. Check [Evaluation](https://nuzzles.github.io/ns_language_classifier/?evaluation) for your session.
+and cached responses can change the numbers. Check [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) for your session.

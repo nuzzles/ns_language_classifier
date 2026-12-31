@@ -59,9 +59,10 @@ export function evaluate(model: Predictor, dataset: Dataset = "development") {
 
 
 // A single prediction is often shorter than the browser's clock resolution.
-// Measure complete passes over the whole dataset after the scoring pass.
+// Measure complete passes over the whole dataset after warming up once.
 export function warmAverage(model: Predictor, dataset: Dataset) {
   const texts = Object.values(datasets[dataset]).flat();
+  for (const text of texts) model.predict(text);
   const passes = 10;
   const start = performance.now();
   for (let pass = 0; pass < passes; pass++) {
