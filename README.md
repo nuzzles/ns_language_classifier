@@ -5,109 +5,11 @@
 A Rust experiment in identifying the language of short chat messages for Netspeak.
 It supports English, French and Persian, with hints for mixed or ambiguous messages.
 
-[Roadmap](ROADMAP.md)
+[Playground](https://nuzzles.github.io/ns_language_classifier/) · [Roadmap](ROADMAP.md)
 
 ## Development
 
-Run the classifier or evaluate it against the bundled examples.
-
-```sh
-cargo run --locked --release -- "Bonjour, comment ça va ?"
-cargo run --locked --release -p ns_language_classifier_eval
-```
-
-With no arguments, the CLI reads one message per line from standard input.
-Use `cargo run -- --help` for options.
-
-### Training
-
-The CLI, evaluator and browser use the same checked-in weights. After editing
-the word lists in `training-data/`, regenerate the weights with the trainer.
-
-```sh
-cargo run --locked -p ns_language_classifier_ngram_train
-```
-
-The trainer counts sequences of two to four characters in each language.
-For example, if `bon` occurs twice as often in French as in English and never
-in Persian, French gets two thirds of that trigram's score.
-
-The trainer saves the vocabulary and counts in
-`crates/ns_language_classifier_n_gram/ngram.bin`. Commit it with the word lists.
-The CLI and evaluator embed it with `include_bytes!`. The browser downloads it
-separately. Both use `rkyv` to validate the tables once and search them in memory.
-
-### Browser playground
-
-The React 19 playground runs the model in your browser. Try a chat message,
-compare word votes and select a trigram to see its training counts.
-**Metrics** shows startup on a shared timeline. **Evaluation** runs the
-Rust evaluator's development examples through the loaded model and reports
-accuracy by label and message length. We used these examples to tune the rules,
-so accuracy on new messages may differ.
-
-With Node.js 22.22+ and pnpm installed, run these commands from the repository root.
-
-```sh
-rustup target add wasm32-unknown-unknown
-cargo install --locked wasm-pack
-pnpm install --frozen-lockfile
-pnpm dev:playground
-```
-
-Open [the playground](http://127.0.0.1:8137/). Vite reloads React edits automatically.
-The dev script runs `scripts/package-ns-language-classifier.sh` to train the
-model and build release WASM with `wasm-pack`. It then copies the weights to
-the playground's public directory. Restart it after changing Rust, the npm
-packages or training data.
-
-- `pnpm check` checks TypeScript and compares WASM predictions with the Rust CLI.
-- `pnpm build:playground` builds the production site.
-- `pnpm pack:wasm` packs the React hook, loader and release WASM.
-- `pnpm pack:weights` packs the trained weights and copy command.
-
-### Using the packages
-
-Install the two local tarballs from the repository root in your app. Use
-`ns-language-classifier` at runtime and `ns-language-classifier-weights`
-as a dev dependency. Run this command before serving or building your app.
-
-```sh
-pnpm exec copy-ns-language-classifier-weights --output public
-```
-
-This writes `public/ns-language-classifier/ngram.bin`. A Node build script
-can also import `copyLanguageClassifierWeights` from
-`ns-language-classifier-weights` and call it with `{ outputDirectory: "public" }`.
-
-```tsx
-import { useLanguageClassifier } from "ns-language-classifier";
-
-function LanguageHint({ text }: { text: string }) {
-  const state = useLanguageClassifier();
-  if (state.status === "loading") return null;
-  if (state.status === "error") return <button onClick={state.retry}>Retry</button>;
-  return <span>{state.classifier.predict(text).label}</span>;
-}
-```
-
-Outside React, import `loadClassifier` from `ns-language-classifier/loader`.
-Both APIs fetch the bundled WASM and `/ns-language-classifier/ngram.bin`
-in parallel. Pass `weightsUrl` for a CDN or a different public path. Use
-cache revalidation or version the URL when the weights change. You can also
-pass `wasmUrl`. Use one WASM URL per page and serve it as `application/wasm`
-for streaming compilation.
-
-`classifier.timings.totalMs` measures wall time from starting the loader until
-the model is ready. The timeline aligns both requests with WASM compilation,
-instantiation and weight validation. These steps can overlap.
-
-Download time runs from the first response byte to the last. Initializing
-the weights copies them into WASM memory and validates the archive.
-The file sizes table compares the response body before decompression with
-the uncompressed file and a Brotli quality 11 measurement made at build time.
-The server controls HTTP compression. For cross-origin assets, set
-`Timing-Allow-Origin` to let the browser expose network timings.
+See the [development guide](docs/development.md) for setup, training and evaluation.
 
 ## Contributing
 
