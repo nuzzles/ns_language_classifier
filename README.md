@@ -102,9 +102,12 @@ for streaming compilation.
 the model is ready. The timeline aligns both requests with WASM compilation,
 instantiation and weight validation. These steps can overlap.
 
-The network table shows uncompressed sizes, time to first byte and transfer
-time. MB/s uses the bytes received before decompression. For cross-origin
-assets, set `Timing-Allow-Origin` to let the browser expose network timings.
+Download time runs from the first response byte to the last. Initializing
+the weights copies them into WASM memory and validates the archive.
+The file sizes table compares the response body before decompression with
+the uncompressed file and a Brotli quality 11 measurement made at build time.
+The server controls HTTP compression. For cross-origin assets, set
+`Timing-Allow-Origin` to let the browser expose network timings.
 
 ## Contributing
 
