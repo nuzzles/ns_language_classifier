@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Language playground · Netspeak</title>
+  <link data-trunk rel="rust" data-wasm-opt="0">
+  <link data-trunk rel="css" href="style.css">
+  <link data-trunk rel="copy-file" href="demo.js">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#6546e8" d="M3 13C3 6 8 3 15 3h6c8 0 12 5 12 12v4c0 7-5 11-12 11h-5l-7 5v-6c-4-2-6-5-6-10Z"/><path d="M11 20v-7l7 7v-7l7 7v-7" fill="none" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Netspeak
+    </div>
+    <div class="private">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>
+      Runs in your browser
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <h1>Language playground</h1>
+        <p>Type a chat message to see its language as you write.</p>
+      </div>
+      <svg class="greetings" viewBox="0 0 210 112" aria-hidden="true">
+        <g stroke="#252540" stroke-width="2" stroke-linejoin="round">
+          <g transform="rotate(-9 50 37)"><path fill="#c8bbff" d="M22 11h51a20 20 0 0 1 0 40H49L33 63l1-12H22a20 20 0 0 1 0-40Z"/><text x="47" y="37">Hello</text></g>
+          <g transform="rotate(7 155 43)"><path fill="#a7ebd6" d="M131 17h51a21 21 0 0 1 0 42h-2l1 12-17-12h-33a21 21 0 0 1 0-42Z"/><text x="156" y="44">سلام</text></g>
+          <g transform="rotate(-3 105 75)"><path fill="#ffcd9a" d="M74 51h54a21 21 0 0 1 0 42h-17l-17 14 1-14H74a21 21 0 0 1 0-42Z"/><text x="101" y="79">Salut</text></g>
+          <path d="M93 4l4 8m11-8-2 8m61 64 6 8m2-13 9 3M31 80l10-4m-2 15 6-8" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </section>
+    <section class="composer panel">
+      <div class="line">
+        <label for="message">Chat message</label>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <textarea id="message" dir="auto" rows="2" placeholder="Type a message…" maxlength="1000"
+        spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">Bonjour, comment ça va ?</textarea>
+      <div class="hint">
+        <div class="hint-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg>
+          <strong id="label" role="status">Loading model…</strong>
+        </div>
+        <span id="time"></span>
+      </div>
+    </section>
+    <div class="samples" id="samples" role="group" aria-label="Example messages"><span>Try</span></div>
+    <section class="panel inspector">
+      <div class="line"><h2>Inside the classifier</h2><span class="tag">Character n-grams</span></div>
+      <p id="reason"></p>
+      <div id="grams" role="group" aria-label="Inspect a three-character sequence"></div>
+      <div id="evidence" hidden>
+        <div id="caption"></div>
+        <div class="counts"></div>
+      </div>
+      <details>
+        <summary>How does this work?</summary>
+        <p>The model learns from words labeled English, French or Persian. A trigram is a group
+        of three adjacent characters. Select one above to compare how often it appears in each vocabulary.</p>
+        <p>The model weighs groups of two, three and four characters,
+        including word boundaries. Longer matches count more, and a whole-word match adds extra weight. Weak evidence can leave a word without a vote.</p>
+        <p>The counts describe training examples, not confidence. Persian has a much smaller sample.
+        Separate rules cover chat shorthand, possible transliteration and unsupported languages.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+[package]
+name = "ns_language_classifier_eval"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ns_language_model.workspace = true
+serde_json.workspace = true

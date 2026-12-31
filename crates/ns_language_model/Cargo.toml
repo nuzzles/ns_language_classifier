@@ -1,0 +1,10 @@
+[package]
+name = "ns_language_model"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+unicode-normalization = "0.1"
+unicode-script = "0.5"

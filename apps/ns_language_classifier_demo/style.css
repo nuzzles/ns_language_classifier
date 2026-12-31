@@ -1,0 +1,92 @@
+:root {
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202036;
+  background: #f7f7fc;
+  --accent: #5b3dd2;
+  --muted: #626379;
+  --line: #e1e1ed;
+}
+* { box-sizing: border-box; }
+body, p, h1, h2 { margin: 0; }
+header, .brand, .private, .intro, .line, .hint, .hint-title, .samples, #grams {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header, .line, .intro, .hint { justify-content: space-between; }
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 17px max(5%, calc(50vw - 540px));
+}
+.brand { font-weight: 750; font-size: 21px; letter-spacing: -.8px; }
+.brand svg { width: 33px; }
+.private { font-size: 14px; gap: 6px; color: var(--muted); }
+.private svg, .hint svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+main { max-width: 784px; margin: 0 auto; padding: 32px 20px 60px; }
+.intro { margin-bottom: 23px; }
+.greetings { width: 180px; flex-shrink: 0; }
+.greetings text { font-weight: bold; font-size: 19px; fill: #252540; stroke: none; text-anchor: middle; }
+h1 { font-size: clamp(29px, 5vw, 42px); letter-spacing: -.05em; line-height: 1.2; }
+p { margin-top: 8px; color: var(--muted); }
+.panel { background: white; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 13px #29254b06; }
+.composer { overflow: hidden; box-shadow: 0 5px 19px #30255e09; }
+.composer:focus-within { border-color: #9582f7; box-shadow: 0 0 0 3px #e5deff; }
+.composer .line { padding: 16px 24px 0; }
+label, button, summary { font-weight: 550; font-size: 14px; }
+button { cursor: pointer; background: white; color: inherit; font-family: inherit; border: 0; }
+button:focus-visible, summary:focus-visible { outline: 3px solid #8565ef; outline-offset: 2px; }
+#clear { color: var(--accent); padding: 5px 0 5px 10px; }
+#clear:hover { text-decoration: underline; }
+#clear:disabled { opacity: .5; cursor: default; }
+textarea {
+  font: inherit;
+  font-size: 24px;
+  line-height: 1.45;
+  color: inherit;
+  width: 100%;
+  min-height: 106px;
+  resize: vertical;
+  outline: none;
+  border: 0;
+  display: block;
+  padding: 12px 24px 22px;
+}
+.hint { margin: 0 12px 12px; border-radius: 12px; background: #f0edff; color: #5034bd; padding: 14px 16px; }
+.hint svg { width: 22px; flex-shrink: 0; }
+.hint strong { font-size: 18px; letter-spacing: -.3px; }
+#time { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.samples { flex-wrap: wrap; margin: 19px 0 28px; font-size: 14px; color: var(--muted); gap: 8px; }
+.samples span { margin: 0 4px; font-weight: 600; }
+.samples button, #grams button { border-radius: 24px; border: 1px solid #dedef0; color: #383950; padding: 7px 13px; line-height: 1.25; }
+.samples button:hover, #grams button:hover { border-color: #9880ee; }
+.samples [aria-pressed=true] { background: #f0edff; color: var(--accent); border-color: #b1a0fc; }
+.inspector { padding: 21px 24px 17px; }
+h2 { font-size: 19px; letter-spacing: -.5px; }
+.tag { font-size: 12px; font-weight: 550; border-radius: 7px; background: #f4f4f8; padding: 4px 8px; color: var(--muted); }
+.inspector p, #caption { font-size: 14px; }
+#grams { flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+#grams button { font: 15px ui-monospace, monospace; border-radius: 7px; padding: 7px 10px; }
+#grams [aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: white; }
+#caption { font-weight: 600; margin: 18px 0 8px; }
+.counts { display: grid; gap: 6px; }
+.counts > div { display: grid; grid-template-columns: 68px 1fr 28px; align-items: center; gap: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.counts > div > div { border-radius: 5px; height: 9px; background: linear-gradient(to right, #8c77ed var(--amount), #f0eff7 var(--amount)); }
+details { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+summary { color: var(--accent); cursor: pointer; }
+@media (max-width: 640px) {
+  .greetings { display: none; }
+  main { padding: 24px 14px; }
+  header { padding: 13px 16px; }
+  .private, .tag { font-size: 12px; }
+  .brand { font-size: 18px; gap: 6px; }
+  .brand svg { width: 28px; }
+  .composer .line, .inspector { padding: 15px; }
+  .composer .line { padding-bottom: 0; }
+  textarea { font-size: 20px; padding: 12px 15px; }
+  .samples { margin: 15px 0 22px; gap: 6px; }
+  .samples button { padding: 6px 10px; }
+  .hint { margin: 0 8px 8px; padding: 11px; }
+  .hint strong { font-size: 16px; }
+  .tag { display: none; }
+}
