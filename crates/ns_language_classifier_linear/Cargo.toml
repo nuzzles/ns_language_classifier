@@ -7,3 +7,9 @@ publish.workspace = true
 
 [dependencies]
 ns_languages.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true

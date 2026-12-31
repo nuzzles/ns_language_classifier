@@ -6,7 +6,7 @@ shasum installed. It trains the linear model, downloads and checks the
 and runs the release evaluator with the optional `references` feature.
 The 938,013-byte fastText model is licensed under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
-It stays in the build directory. No evaluation messages leave the machine.
+The build copies it to a separate weight package. No evaluation messages leave the machine.
 
 ## Single-language results
 
@@ -35,3 +35,31 @@ For example, the count model abstained seven times and labeled six messages
 mixed on the 96-message subset. Forcing a language can improve this score
 while hurting the chat experience. Evaluate those behaviors before switching
 the playground to another model.
+
+## Browser packages
+
+Run `pnpm build:wasm --release` followed by `pnpm build:detectors` after installing
+the [development tools](development.md#running-locally). The second command
+trains the linear model locally and verifies the fastText download with SHA-256.
+The workspace packages each export a cached `loadClassifier()` with the same
+[initialization timings](development.md#using-the-packages).
+
+| Package | Data | Output |
+| --- | --- | --- |
+| ns-language-classifier | ns-language-classifier-weights/ngram.bin | Chat label, votes and word count |
+| ns-language-classifier-linear | ns-language-classifier-linear-weights/linear.bin | en, fr, fa |
+| ns-language-classifier-lingua | Embedded in its WASM | en, fr, fa |
+| ns-language-classifier-fasttext | ns-language-classifier-fasttext-weights/lid.176.ftz | One of 176 codes or best of three |
+
+Serve the separate files under `/ns-language-classifier/` or pass a trusted
+`weightsUrl`. Include each weight package’s credits when distributing its data.
+Only the original classifier provides votes. The other detectors can return
+`undefined` when they abstain.
+
+```ts
+import { loadClassifier } from "ns-language-classifier-fasttext";
+
+const model = await loadClassifier();
+model.predict("Hola mundo, ¿cómo estás?");       // es
+model.predict("Hola mundo, ¿cómo estás?", true); // best of en, fr, fa
+```

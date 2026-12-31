@@ -12,9 +12,8 @@ ns_language_classifier_linear.workspace = true
 ns_languages.workspace = true
 clap.workspace = true
 
-# These reference implementations are opt-in and never ship in the browser.
-lingua = { version = "1.8", default-features = false, features = ["english", "french", "persian"], optional = true }
-fasttext = { version = "0.8.1", optional = true }
+ns_language_classifier_lingua = { path = "../../crates/ns_language_classifier_lingua", optional = true }
+ns_language_classifier_fasttext = { path = "../../crates/ns_language_classifier_fasttext", optional = true }
 
 [features]
-references = ["dep:lingua", "dep:fasttext"]
+references = ["dep:ns_language_classifier_lingua", "dep:ns_language_classifier_fasttext"]

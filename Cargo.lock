@@ -3687,12 +3687,21 @@ name = "ns_language_classifier_eval"
 version = "0.1.0"
 dependencies = [
  "clap",
- "fasttext",
- "lingua",
+ "ns_language_classifier_fasttext",
  "ns_language_classifier_linear",
+ "ns_language_classifier_lingua",
  "ns_language_classifier_n_gram",
  "ns_languages",
  "serde_json",
+]
+
+[[package]]
+name = "ns_language_classifier_fasttext"
+version = "0.1.0"
+dependencies = [
+ "fasttext",
+ "ns_languages",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3700,6 +3709,7 @@ name = "ns_language_classifier_linear"
 version = "0.1.0"
 dependencies = [
  "ns_languages",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3710,6 +3720,15 @@ dependencies = [
  "clap",
  "ns_language_classifier_linear",
  "ns_languages",
+]
+
+[[package]]
+name = "ns_language_classifier_lingua"
+version = "0.1.0"
+dependencies = [
+ "lingua",
+ "ns_languages",
+ "wasm-bindgen",
 ]
 
 [[package]]

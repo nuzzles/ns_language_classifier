@@ -1,0 +1,6 @@
+fastText language identification model lid.176.ftz, Facebook AI Research
+https://fasttext.cc/docs/en/language-identification.html
+https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz
+Trained on Wikipedia, Tatoeba and SETimes. Redistributed unchanged.
+Creative Commons Attribution-ShareAlike 3.0 Unported
+https://creativecommons.org/licenses/by-sa/3.0/
