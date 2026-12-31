@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Language classifier</title>
+  <link data-trunk rel="rust" data-wasm-opt="0">
+  <link data-trunk rel="css" href="style.css">
+  <link data-trunk rel="copy-file" href="demo.js">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Language classifier</h1>
+    <p id="description">Runs in your browser.</p>
+    <div class="line">
+      <label for="message">Chat message</label>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <textarea id="message" dir="auto" rows="3" placeholder="Type a message…" maxlength="1000"
+      spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">Bonjour, comment ça va ?</textarea>
+    <div class="line hint">
+      <strong id="label" role="status">Loading model…</strong>
+      <span id="time"></span>
+    </div>
+    <div class="line controls">
+      <select id="samples" aria-label="Try an example">
+        <option value="">Try an example</option>
+        <option>Hey, are you free?</option>
+        <option>Bonjour, comment ça va ?</option>
+        <option dir="rtl">سلام خوبی؟</option>
+        <option>Je suis very tired</option>
+        <option>ok</option>
+        <option>gg wp</option>
+        <option>😂</option>
+        <option>salam khoobi</option>
+        <option>Hola amigo</option>
+        <option>zqxwvv</option>
+      </select>
+    </div>
+    <details>
+      <summary>How did it decide?</summary>
+      <p id="reason"></p>
+      <div id="evidence" hidden>
+        <p>A trigram is three adjacent characters. Select one to see how often it appears in each training vocabulary.</p>
+        <div id="grams" role="group" aria-label="Trigrams"></div>
+        <p id="counts" aria-live="polite"></p>
+        <p>The model also weighs two- and four-character groups and whole words. Longer matches count more.</p>
+      </div>
+    </details>
+  </main>
+</body>
+</html>
