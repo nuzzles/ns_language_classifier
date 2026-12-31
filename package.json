@@ -6,8 +6,8 @@
     "train": "cargo run --locked -p ns_language_classifier_ngram_train --",
     "build:wasm": "cargo run --locked -p ns_language_classifier_ngram_train --bin package --",
     "pack:wasm": "pnpm build:wasm --release && pnpm --filter @nuzzles/ns-language-classifier-wasm pack",
-    "dev:demo": "pnpm --filter @nuzzles/ns-language-classifier-demo dev",
-    "build:demo": "pnpm --filter @nuzzles/ns-language-classifier-demo build",
+    "dev:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground dev",
+    "build:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground build",
     "check": "pnpm build:wasm && pnpm -r check && pnpm -r test"
   }
 }

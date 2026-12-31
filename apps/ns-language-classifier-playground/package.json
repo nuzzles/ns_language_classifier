@@ -1,5 +1,5 @@
 {
-  "name": "@nuzzles/ns-language-classifier-demo",
+  "name": "@nuzzles/ns-language-classifier-playground",
   "private": true,
   "version": "0.0.0",
   "type": "module",

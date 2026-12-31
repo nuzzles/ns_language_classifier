@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  apps/ns-language-classifier-demo:
+  apps/ns-language-classifier-playground:
     dependencies:
       '@nuzzles/ns-language-classifier-wasm':
         specifier: workspace:*
