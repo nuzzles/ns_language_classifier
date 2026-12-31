@@ -12,7 +12,7 @@ description. Agents use their harness name as the prefix.
 
 - `nuzzles/add-spanish`
 - `codex/refactor-classifier`
-- `claude/update-demo`
+- `claude/update-playground`
 
 ## Commits
 
@@ -21,7 +21,7 @@ PR titles. Use a lowercase description and an optional scope.
 
 ```text
 feat(languages): add Spanish training data
-fix(demo): handle empty messages
+fix(playground): handle empty messages
 docs: update the roadmap
 ```
 

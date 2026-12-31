@@ -37,9 +37,9 @@ The trainer saves the vocabulary and counts in
 Rust embeds the file with `include_bytes!`. On first use, `rkyv` validates the
 tables so the classifier can search them directly in memory.
 
-### Browser demo
+### Browser playground
 
-The React demo in `apps/ns-language-classifier-demo` uses the local npm package
+The React playground in `apps/ns-language-classifier-playground` uses the local npm package
 `@nuzzles/ns-language-classifier-wasm`. The packaging script in `scripts/package.rs`
 runs the trainer, then builds the classifier library with `wasm-pack`.
 Messages stay in your browser.
@@ -50,14 +50,14 @@ With Node.js 22.22+ and pnpm installed, run these commands from the repository r
 rustup target add wasm32-unknown-unknown
 cargo install --locked wasm-pack
 pnpm install --frozen-lockfile
-pnpm dev:demo
+pnpm dev:playground
 ```
 
-Open [the demo](http://127.0.0.1:8137/). Vite reloads React edits automatically.
+Open [the playground](http://127.0.0.1:8137/). Vite reloads React edits automatically.
 Run `pnpm build:wasm` after changing Rust or the training data.
 
 - `pnpm check` checks TypeScript and compares WASM predictions with the Rust CLI.
-- `pnpm build:demo` builds the production site.
+- `pnpm build:playground` builds the production site.
 - `pnpm pack:wasm` creates a release npm tarball in the repository root.
 
 ## Contributing
