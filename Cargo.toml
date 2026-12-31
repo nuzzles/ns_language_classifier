@@ -1,6 +1,23 @@
-[package]
-name = "ns_language_classifier"
+[workspace]
+members = ["crates/*", "apps/ns_*"]
+default-members = ["apps/ns_language_classifier", "crates/ns_language_classifier_n_gram"]
+resolver = "3"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
 
-[dependencies]
+[workspace.dependencies]
+ns_ngram_weights = { path = "crates/ns_ngram_weights" }
+ns_languages = { path = "crates/ns_languages" }
+ns_language_classifier_n_gram = { path = "crates/ns_language_classifier_n_gram" }
+clap = { version = "4.6", features = ["derive"] }
+wasm-bindgen = "=0.2.122"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+strip = true

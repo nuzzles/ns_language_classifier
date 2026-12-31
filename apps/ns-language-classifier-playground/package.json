@@ -1,0 +1,26 @@
+{
+  "name": "@nuzzles/ns-language-classifier-playground",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "prepare:assets": "pnpm -w build:wasm --release && copy-ns-language-classifier-weights --output public",
+    "dev": "pnpm prepare:assets && vite",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.js",
+    "build": "pnpm prepare:assets && tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "ns-language-classifier": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "6.0.2",
+    "ns-language-classifier-weights": "workspace:*",
+    "typescript": "catalog:",
+    "vite": "8.0.13"
+  }
+}

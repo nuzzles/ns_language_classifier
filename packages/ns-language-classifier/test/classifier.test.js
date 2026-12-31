@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { loadClassifier } from "ns-language-classifier/loader";
+
+const wasm = await readFile(new URL("../dist/classifier_bg.wasm", import.meta.url));
+const weights = await readFile(new URL(import.meta.resolve("ns-language-classifier-weights/ngram.bin")));
+const assets = {
+  wasmUrl: `data:application/wasm;base64,${wasm.toString("base64")}`,
+  weightsUrl: `data:application/octet-stream;base64,${weights.toString("base64")}`,
+};
+const model = await loadClassifier(assets);
+
+test("reports the decoded sizes of both assets", () => {
+  assert.equal(model.timings.wasmBytes, wasm.byteLength);
+  assert.equal(model.timings.weightsBytes, weights.byteLength);
+});
+
+test("the trainer's output ships separately from the WASM binary", async () => {
+  const original = new URL("../../../crates/ns_language_classifier_n_gram/ngram.bin", import.meta.url);
+  assert.deepEqual(weights, await readFile(original));
+  assert.equal(wasm.includes(weights), false);
+});
+
+test("loading new weights reuses WASM without reporting the original work twice", async () => {
+  const { timings } = await loadClassifier({ ...assets, weightsUrl: assets.weightsUrl + "#v2" });
+  assert.equal(timings.wasmBytes, wasm.byteLength);
+  assert.equal(timings.wasmReused, true);
+  assert.equal(timings.wasmNetwork, undefined);
+  assert.equal(timings.compileMs, 0);
+  assert.equal(timings.instantiateMs, 0);
+});
+
+test("bad weights fail without replacing an existing classifier", async () => {
+  await assert.rejects(loadClassifier({ ...assets, weightsUrl: "data:,invalid" }), /Invalid n-gram/);
+  assert.equal(model.predict("Bonjour").label, "french");
+});
+
+test("WASM and the Rust CLI agree on every evaluation message", async () => {
+  const cases = new URL("../../../apps/ns_language_classifier_eval/cases.json", import.meta.url);
+  const messages = Object.values(JSON.parse(await readFile(cases, "utf8"))).flat();
+  const output = execFileSync("cargo", ["run", "--locked", "--quiet", "-p", "ns_language_classifier"], {
+    input: messages.join("\n") + "\n",
+    encoding: "utf8",
+  });
+  const expected = output.trim().split("\n").map(line => JSON.parse(line));
+  assert.deepEqual(messages.map(text => model.predict(text)), expected);
+});
+
+test("votes and trigram counts follow the language list", () => {
+  const french = model.languages.indexOf("french");
+  assert.equal(model.predict("Bonjour").votes[french], 1);
+  const grams = model.trigrams("Bonjour", 4);
+  assert.equal(grams.length, 4);
+  assert.equal(grams[3].text, "jou");
+  assert.ok(grams[3].counts[french] > 0);
+});

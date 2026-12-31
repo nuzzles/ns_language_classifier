@@ -1,0 +1,35 @@
+{
+  "english": [
+    "good morning everyone", "Can I come with you?", "Have you seen my keys?",
+    "sorry i was sleeping", "which room should we pick", "I miss my old friends",
+    "wanna hang out later?", "helo how r u", "wherr are yuo", "heyyy",
+    "are we still meeting tonight?", "I'll be there in 10", "gg that was fun",
+    "what a beautiful afternoon", "thank you so much💜", "waiting for y"
+  ],
+  "french": [
+    "ça marche", "Est-ce que tu as le temps ?", "Tu fais quoi ce soir",
+    "j'aime beaucoup cette chanson", "on se retrouve à quelle heure ?",
+    "salut les amis", "moi aussi je veux venir", "bonjou", "bonjor",
+    "je sui tres content", "J'ai besoin de ton aide", "comment vas tu",
+    "à demain 😴", "t'es là ?", "on joue encore ?", "coucou ça va bien"
+  ],
+  "persian": [
+    "سلام به همه", "امروز چطوری", "شب بخیر دوست من", "چه خبر؟",
+    "فردا وقت داری؟", "بیا با هم بازی کنیم", "هوا خیلی خوبه", "میشه کمکم کنی",
+    "از دیدنت خوشحالم", "سلااام", "من دارم فارسی یاد می‌گیرم", "کجایی",
+    "خيلی ممنون", "صبح همه بخیر", "با هم بریم بیرون؟", "حالت خوبه؟ 😊"
+  ],
+  "mixed": [
+    "Good morning les amis", "merci for the help", "من ready هستم",
+    "I'm so fatigué", "bonjour عزیز", "On joue tonight?"
+  ],
+  "ambiguous": ["OK!", "hmm", "😂 k", "ah", "chat", "Paris", "Alex", "no"],
+  "non_linguistic": ["❤️🎮", "۱۲۳", "!!!", "  ", "https://example.org/chat", "@player42"],
+  "shorthand": ["GGWP!", "brb", "GL HF", "afk 😴", "lol gg", "wp gg"],
+  "possible_transliteration": ["salaam chetori", "kheyli mamnoon", "halet chetore", "man khoobam merci"],
+  "unsupported": [
+    "こんにちは世界", "привет как дела", "مرحبا يا صديقي", "¿Dónde está la biblioteca?",
+    "Guten Morgen!", "Wie geht es dir?", "Buona sera", "gracias por todo", "谢谢"
+  ],
+  "unknown": ["xqzprt", "qzxxxy", "zzfwk", "vbrntk", "asdfghjkl"]
+}

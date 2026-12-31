@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import cases from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
+import { evaluate } from "../src/evaluate.ts";
+
+test("an English-only classifier has perfect English recall but misses other languages", () => {
+  const languages = ["english", "french", "persian"];
+  const stats = evaluate({ languages, predict: () => ({ label: "english" }) });
+  const n = Object.values(cases).flat().length;
+  const correct = cases.english.length;
+  assert.equal(stats.total, n);
+  assert.equal(stats.correct, correct);
+  const english = stats.labels.find(row => row.label === "english");
+  assert.equal(english.precision, correct / n);
+  assert.equal(english.recall, 1);
+  assert.equal(english.f1, 2 * correct / (correct + n));
+  assert.equal(stats.labels.find(row => row.label === "french").precision, 0);
+  assert.equal(stats.wrongLanguage, cases.french.length + cases.persian.length);
+  assert.equal(stats.lengths.reduce((sum, group) => sum + group.total, 0), n);
+});
+
+test("abstaining counts as a miss without guessing a wrong language", () => {
+  const stats = evaluate({ languages: ["english", "french", "persian"], predict: () => ({ label: "unknown" }) });
+  assert.equal(stats.wrongLanguage, 0);
+  assert.equal(stats.correct, cases.unknown.length);
+});
+
+test("single-language misses are separate from mixed errors across the full set", () => {
+  const answers = new Map(Object.entries(cases).flatMap(([label, texts]) => texts.map(text => [text, label])));
+  answers.set(cases.english[0], "french");
+  answers.set(cases.english[1], "mixed");
+  answers.set(cases.french[0], "unknown");
+  answers.set(cases.persian[0], "ambiguous");
+  answers.set(cases.persian[1], "unsupported");
+  answers.set(cases.unsupported[0], "mixed");
+
+  const stats = evaluate({
+    languages: ["english", "french", "persian"],
+    predict: text => ({ label: answers.get(text) }),
+  });
+  assert.equal(stats.wrongLanguage, 1);
+  assert.equal(stats.singleAsMixed, 1);
+  assert.equal(stats.abstained, 2);
+  assert.equal(stats.other, 1);
+  assert.equal(stats.falseMixed, 2);
+  assert.equal(stats.predictedMixed, cases.mixed.length + 2);
+});

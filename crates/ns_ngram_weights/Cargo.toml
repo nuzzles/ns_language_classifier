@@ -1,0 +1,11 @@
+[package]
+name = "ns_ngram_weights"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ns_languages.workspace = true
+# include_bytes! only guarantees byte alignment. Use one layout for native and WASM.
+rkyv = { version = "0.8", features = ["unaligned", "little_endian", "pointer_width_32"] }
