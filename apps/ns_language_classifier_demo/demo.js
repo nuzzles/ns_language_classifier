@@ -36,17 +36,34 @@ function showGrams(grams, languages) {
   $("grams").firstChild?.click();
 }
 
+function createVoteChart(languages) {
+  const rows = languages.map((language) => {
+    const name = document.createElement("span");
+    name.textContent = language;
+    const track = document.createElement("div");
+    track.className = "track";
+    const bar = document.createElement("div");
+    track.append(bar);
+    const count = document.createElement("strong");
+    $("votes").append(name, track, count);
+    return { bar, count };
+  });
+
+  return function showVotes(votes = [], words = 0) {
+    rows.forEach(({ bar, count }, i) => {
+      const total = votes[i] ?? 0;
+      // Words can abstain, so the bars may add up to less than 100%.
+      bar.style.width = words ? `${100 * total / words}%` : "0%";
+      count.textContent = words ? `${total} of ${words}` : "0";
+    });
+  };
+}
+
 function start() {
   const model = window.wasmBindings.Classifier.train();
   const languages = JSON.parse(model.languages()).map(displayName);
   const examples = $("samples").querySelectorAll("button");
-  const voteCounts = languages.map((language) => {
-    const item = document.createElement("span");
-    const count = document.createElement("strong");
-    item.append(language + " ", count);
-    $("votes").append(item);
-    return count;
-  });
+  const showVotes = createVoteChart(languages);
 
   function update() {
     const text = input.value.trim();
@@ -55,7 +72,7 @@ function start() {
       button.setAttribute("aria-pressed", button.textContent === text);
     }
     if (!text) {
-      for (const count of voteCounts) count.textContent = "0";
+      showVotes();
       $("label").textContent = "Waiting for text";
       $("time").textContent = "";
       $("reason").textContent = "Type a message or try an example.";
@@ -63,11 +80,11 @@ function start() {
       return;
     }
     const start = performance.now();
-    const { label, votes } = JSON.parse(model.predict(text));
+    const { label, votes, words } = JSON.parse(model.predict(text));
     const elapsed = performance.now() - start;
     $("time").textContent = (elapsed < 0.1 ? "< 0.1" : elapsed.toFixed(1)) + " ms";
     $("label").textContent = displayName(label);
-    voteCounts.forEach((count, i) => { count.textContent = votes[i]; });
+    showVotes(votes, words);
     $("reason").textContent = explanations[label] || "";
     showGrams(JSON.parse(model.trigrams(text)), languages);
   }

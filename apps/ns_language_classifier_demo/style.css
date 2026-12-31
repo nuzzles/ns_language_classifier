@@ -28,16 +28,25 @@ textarea {
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hint { margin: 12px 0; padding: 10px 14px; color: var(--accent); background: #f3f1ff; border-radius: 8px; }
 #time { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
-.votes, #votes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
-#votes { font-size: 15px; color: #57586a; }
-#votes strong { color: var(--accent); font-variant-numeric: tabular-nums; }
 #reason:empty { display: none; }
-#examples, #evidence { margin-top: 20px; }
+#examples, section { margin-top: 20px; }
 #samples, #grams { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 #samples button, #grams button { padding: 6px 11px; border: 1px solid var(--line); border-radius: 18px; }
 #samples button:hover, #grams button:hover { border-color: var(--accent); }
 #samples [aria-pressed=true] { color: var(--accent); background: #f3f1ff; }
-#evidence { border-top: 1px solid var(--line); padding-top: 16px; }
+section { border-top: 1px solid var(--line); padding-top: 16px; }
+#votes {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+  font-size: 15px;
+  color: #57586a;
+}
+.track { height: 10px; background: #efedf8; border-radius: 5px; }
+.track > div { height: 100%; background: var(--accent); border-radius: inherit; }
+#votes strong { color: var(--accent); font-variant-numeric: tabular-nums; text-align: right; }
 #grams button { border-radius: 6px; font: 15px ui-monospace, monospace; }
 #grams [aria-pressed=true] { color: white; background: var(--accent); }
 #counts { color: var(--accent); font-weight: 500; }
