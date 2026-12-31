@@ -22,7 +22,7 @@ Use `cargo run -- --help` for options.
 ### Training
 
 The CLI, evaluator and browser use the same checked-in weights. After editing
-the word lists in `crates/ns_languages/data`, regenerate them with the trainer.
+the word lists in `training-data/`, regenerate the weights with the trainer.
 
 ```sh
 cargo run --locked -p ns_language_classifier_ngram_train
@@ -40,7 +40,7 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 ### Browser playground
 
 The playground uses the local `ns-language-classifier` npm package.
-`scripts/package-classifier.sh` runs the trainer, builds the WASM library with
+`scripts/package-ns-language-classifier.sh` runs the trainer, builds WASM with
 `wasm-pack` and puts the weights beside it. Messages stay in your browser.
 
 With Node.js 22.22+ and pnpm installed, run these commands from the repository root.
@@ -79,10 +79,13 @@ they load `classifier_bg.wasm` and `ngram.bin` from the package in parallel.
 Serve WASM as `application/wasm` for streaming compilation. Use one WASM URL
 per page and a new weights URL when the vocabulary changes.
 
-`classifier.timings.totalMs` measures elapsed time from starting the requests
-to a usable model. WASM loading and compilation overlap the weights download.
-Initialization copies the weights into WASM memory and validates them.
-The playground times each prediction separately.
+`classifier.timings.totalMs` measures wall time from the start of both requests
+until the model is ready. The playground shows how long WASM compilation,
+instantiation and weight validation take. Compilation can overlap the downloads.
+
+The network table shows uncompressed sizes, time to first byte and transfer
+time. MB/s uses the bytes received before decompression. For cross-origin
+assets, set `Timing-Allow-Origin` to let the browser expose network timings.
 
 ## Contributing
 
