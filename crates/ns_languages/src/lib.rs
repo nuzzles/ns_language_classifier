@@ -1,4 +1,6 @@
 //! Supported languages and the data shared by the classifiers.
+pub mod features;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Serialize, Deserialize)]

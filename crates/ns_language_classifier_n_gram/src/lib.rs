@@ -1,9 +1,8 @@
 //! Classify short chat messages by combining word votes with chat-specific rules.
-mod features;
 mod models;
 
-use features::tokens;
 pub use models::{Label, MODEL, Model, Prediction, Trigram};
+use ns_languages::features::tokens;
 use ns_languages::{LANGUAGES, NEUTRAL, SHORTHAND};
 use unicode_script::{Script, UnicodeScript};
 

@@ -1,0 +1,15 @@
+[package]
+name = "ns_language_classifier_ngram_train"
+default-run = "ns_language_classifier_ngram_train"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "package"
+path = "../../scripts/package.rs"
+
+[dependencies]
+ns_languages.workspace = true
+clap.workspace = true

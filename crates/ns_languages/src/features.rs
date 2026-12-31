@@ -1,4 +1,4 @@
-//! Shared by build-time training and runtime scoring.
+//! Shared by the trainer and runtime scoring.
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 // Ignore links and mentions. Normalize accents and equivalent Persian letters

@@ -159,8 +159,15 @@ version = "0.1.0"
 dependencies = [
  "ns_languages",
  "serde",
- "unicode-normalization",
  "unicode-script",
+]
+
+[[package]]
+name = "ns_language_classifier_ngram_train"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "ns_languages",
 ]
 
 [[package]]
@@ -168,6 +175,7 @@ name = "ns_languages"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "unicode-normalization",
 ]
 
 [[package]]
