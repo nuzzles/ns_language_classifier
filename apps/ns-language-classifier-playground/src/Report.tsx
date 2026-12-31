@@ -15,11 +15,14 @@ export function ReportHeader({ dataset, setDataset }: Omit<ReportProps, "entries
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-3">
       <span className="origin" data-origin="Netspeak">Netspeak</span>
       <span className="origin" data-origin="External">External</span>
-      <select className="max-w-full rounded-lg border bg-card px-2 py-1.5 text-sm sm:ml-auto" aria-label="Message dataset" value={dataset}
-        onChange={event => setDataset(event.target.value as Dataset)}>
-        <option value="holdout">Held-out · 152 synthetic messages</option>
-        <option value="development">Development · 92 tuning messages</option>
-      </select>
+      <label className="flex min-w-0 items-center gap-2 text-sm sm:ml-auto">
+        <span className="shrink-0 text-muted-foreground">Data set</span>
+        <select className="min-w-0 rounded-lg border bg-card px-2 py-1.5" value={dataset}
+          onChange={event => setDataset(event.target.value as Dataset)}>
+          <option value="holdout">Held-out · 152 synthetic messages</option>
+          <option value="development">Development · 92 tuning messages</option>
+        </select>
+      </label>
     </div>
   );
 }
