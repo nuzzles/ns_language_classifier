@@ -10,6 +10,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
+ns_language_classifier_chat = { path = "crates/ns_language_classifier_chat" }
 ns_language_classifier_linear = { path = "crates/ns_language_classifier_linear" }
 ns_ngram_weights = { path = "crates/ns_ngram_weights" }
 ns_languages = { path = "crates/ns_languages" }

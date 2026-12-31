@@ -1,33 +1,10 @@
 //! Score words using the vocabulary and n-gram counts from the trainer.
+use ns_languages::LANGUAGES;
 use ns_languages::features::{grams, tokens};
-use ns_languages::{LANGUAGES, Language};
 use ns_ngram_weights::ArchivedWeights;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::LazyLock;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Ord, PartialOrd, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Label {
-    Mixed,
-    Ambiguous,
-    NonLinguistic,
-    Shorthand,
-    PossibleTransliteration,
-    Unsupported,
-    Unknown,
-    // Keep the same flat JSON labels as the non-language cases.
-    #[serde(untagged)]
-    Language(Language),
-}
-
-#[derive(Debug, Serialize)]
-pub struct Prediction {
-    pub label: Label,
-    /// Number of word votes for each entry in [LANGUAGES].
-    pub votes: [usize; LANGUAGES.len()],
-    pub words: usize,
-}
 
 #[derive(Serialize)]
 pub struct Trigram {

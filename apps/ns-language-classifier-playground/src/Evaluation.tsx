@@ -1,35 +1,29 @@
 import { useMemo, useState } from "react";
-import { names, type ViewProps, type Detector, type Id } from "./detectors";
+import { names, type ViewProps } from "./detectors";
 import { displayName } from "./displayName";
 import { evaluate, warmAverage, type Dataset } from "./evaluate";
-import { ModelRow } from "./ModelRow";
-
-function score(stats: ReturnType<typeof evaluate>) {
-  return `${stats.correct}/${stats.total} · ${(100 * stats.correct / stats.total).toFixed(1)}%`;
-}
-
-function Summary({ model, dataset, id, selected, onSelect }: Omit<ViewProps, "entries"> & {
-  id: Id; model: Detector; dataset: Dataset;
-}) {
-  const result = useMemo(() => {
-    const stats = evaluate(model, dataset, true);
-    return { stats, time: warmAverage(model, dataset) };
-  }, [model, dataset]);
-  return (
-    <ModelRow id={id} selected={selected} onSelect={onSelect}>
-      <td>{score(result.stats)}</td>
-      <td>{result.time.toFixed(1)} µs</td>
-    </ModelRow>
-  );
-}
+import { Initialization } from "./Initialization";
+import { Origin } from "./ModelRow";
+import { Metrics, type Result } from "./Metrics";
 
 export function Evaluation({ entries, selected, onSelect }: ViewProps) {
   const [dataset, setDataset] = useState<Dataset>("holdout");
-  const current = entries.find(entry => entry.id === selected)?.model;
+  // Benchmark once after the downloads settle. Timing partial results on each
+  // arrival would block other models from initializing on the main thread.
+  const results = useMemo(() => {
+    if (entries.some(entry => !entry.model && !entry.error)) return [];
+    return entries.flatMap(({ id, model }) => {
+      if (!model) return [];
+      const stats = evaluate(model, dataset);
+      return [{ id, model, stats, time: warmAverage(model, dataset) }];
+    });
+  }, [entries, dataset]);
+  const current = results.find(row => row.id === selected);
+  const pending = entries.filter(entry => !entry.model && !entry.error);
   return (
     <section id="evaluation" aria-label="Evaluation results">
       <div className="line">
-        <h2>Single-language comparison</h2>
+        <h2>Chat evaluation</h2>
         <select aria-label="Evaluation dataset" value={dataset}
           onChange={event => setDataset(event.target.value as Dataset)}>
           <option value="holdout">Held-out set</option>
@@ -37,39 +31,49 @@ export function Evaluation({ entries, selected, onSelect }: ViewProps) {
         </select>
       </div>
       <p>{dataset === "holdout"
-        ? "These synthetic messages were kept separate from training and tuning. Real chats may differ."
-        : "These examples helped tune the classifier. Accuracy on new chats may differ."}</p>
-      <table className="comparison" aria-label="Single-language scores">
-        <thead><tr><th>Model</th><th>Correct</th><th>Warm mean</th></tr></thead>
-        <tbody>
-          {entries.map(({ id, model }) => model && (
-            <Summary key={id} id={id} model={model} dataset={dataset} selected={selected} onSelect={onSelect} />
-          ))}
-        </tbody>
-      </table>
-      <p>Every model sees the same English, French and Persian messages. Abstentions count as misses.
-        Times average ten warm passes in this browser.</p>
-      {current && <Details key={selected} id={selected} model={current} dataset={dataset} />}
+        ? "152 synthetic messages kept separate from training and tuning. Real chats may differ."
+        : "92 development messages used to tune the chat rules."} All models use Netspeak chat rules.</p>
+      <p><Origin id="classifier" /> N-gram and Burn linear · <Origin id="lingua" /> Lingua and fastText</p>
+      {pending.length > 0 && <p role="status">Loading {pending.map(r => names[r.id]).join(", ")}…</p>}
+      {results.length > 0 && (
+        <>
+          <Metrics results={results} selected={selected} onSelect={onSelect} />
+          <h2>Model details</h2>
+          <div className="detail-models">
+            {results.map(({ id }) => (
+              <button key={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>{names[id]} <Origin id={id} /></button>
+            ))}
+          </div>
+        </>
+      )}
+      {current && (
+        <div className="details" key={selected}>
+          <Details {...current} />
+          <Initialization id={selected} timings={current.model.timings} />
+        </div>
+      )}
     </section>
   );
 }
 
-function Details({ id, model, dataset }: { id: Id; model: Detector; dataset: Dataset }) {
-  const [full, setFull] = useState(true);
-  const includeChat = Boolean(model.chat) && full;
-  const stats = useMemo(() => evaluate(model, dataset, !includeChat), [model, dataset, includeChat]);
+function Details({ id, stats }: Result) {
   return (
-    <>
-      <div className="line detail-heading">
-        <h2>{names[id]} · {includeChat ? "All chat labels" : "Single language"}</h2>
-        <strong>{score(stats)} correct</strong>
-      </div>
-      {model.chat && (
-        <label className="scope">
-          <input type="checkbox" checked={full} onChange={event => setFull(event.target.checked)} />
-          Include the seven extra chat labels (N-gram only)
-        </label>
-      )}
+    <div>
+      <h3>{names[id]} · {stats.correct} of {stats.total} correct</h3>
+      <details>
+        <summary>Inspect {stats.mistakes.length} mistakes</summary>
+        <table className="mistakes" aria-label="Misclassified messages">
+          <thead><tr><th>Message</th><th>Expected</th><th>Predicted</th></tr></thead>
+          <tbody>
+            {stats.mistakes.map(({ text, expected, predicted }) => (
+              <tr key={text}>
+                <th scope="row"><bdi>{text.trim() || "(blank)"}</bdi></th>
+                <td>{displayName(expected)}</td><td>{displayName(predicted)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
       <table aria-label="Results by expected label">
         <thead>
           <tr>
@@ -100,7 +104,7 @@ function Details({ id, model, dataset }: { id: Id; model: Detector; dataset: Dat
           </div>
         ))}
       </dl>
-      <h2>Single-language messages</h2>
+      <h3>Single-language messages</h3>
       <dl className="outcomes">
         <div><dt>Wrong supported language</dt><dd>{stats.wrongLanguage}/{stats.singleLanguage}</dd></div>
         <div><dt>Labeled mixed</dt><dd>{stats.singleAsMixed}/{stats.singleLanguage}</dd></div>
@@ -110,6 +114,6 @@ function Details({ id, model, dataset }: { id: Id; model: Detector; dataset: Dat
       {stats.predictedMixed > 0 && (
         <p>Across all cases, {stats.falseMixed} of {stats.predictedMixed} mixed predictions were incorrect.</p>
       )}
-    </>
+    </div>
   );
 }

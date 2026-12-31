@@ -30,22 +30,20 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 
 ### Browser playground
 
-[Compare all detectors](https://nuzzles.github.io/ns_language_classifier/?compare)
-or pick one from the Model menu. The default page loads only the n-gram model.
-Selecting a model downloads it once. Both fastText modes reuse one instance.
-Lingua has its data built into a roughly 16 MB WASM file before compression.
-Messages stay in the browser.
+The [playground](https://nuzzles.github.io/ns_language_classifier/) runs all five
+modes on each message in the browser. Try `Je suis very tired` and pick a model
+under the chat box to see how its words voted. The Netspeak group contains
+the count model and Burn linear. The external group contains Lingua and the
+two fastText modes. The count model also shows
+trigram counts. Both fastText modes share one download. Lingua embeds its data
+in roughly 16 MB of uncompressed WASM.
 
-- **Playground** runs the same message through each selected detector as you type.
-  Try `Hola mundo, ¿cómo estás?` to see what happens when Spanish is excluded.
-  Word votes and trigram counts belong to the original n-gram classifier.
-- **Metrics** compares startup and size. Select a row for the request timeline.
-  Wall time starts when the package requests WASM and excludes the JS import.
-  For isolated measurements, open a fresh page with `?model=linear`,
-  `?model=lingua`, `?model=fasttext`, `?model=restricted` or `?model=classifier`.
-- **Evaluation** compares the same single-language cases on each model, including
-  warm mean time per message across ten passes. Select a model for per-label
-  and length statistics. The original classifier can also score all chat labels.
+[Evaluation](https://nuzzles.github.io/ns_language_classifier/?evaluation)
+compares all ten labels, wrong hints, speed and size. Select a model to inspect
+mistakes and the startup timeline. Warm times average ten passes through the
+selected dataset. Startup measures wall time from each package's first request
+and excludes its JavaScript import. Models load concurrently and can compete
+for bandwidth. Cached files can load faster.
 
 ### Evaluation data
 
@@ -150,10 +148,8 @@ row holds three little-endian f32 scores in language order. With the eight-byte
 these rows without Burn. Keep the [source credits](../training-data/CREDITS.txt)
 with any copies of the trained model.
 
-The first table covers all chat labels for the shipped model. The comparison
-uses only single-language messages. Each model receives the same raw strings.
-A tie, abstention or other label counts as a miss. The linear classifier has no
-mixed, unsupported or shorthand rules, so these scores alone cannot tell us
-whether it would be a good chat hint. Timings exclude training and loading.
+The evaluator compares both models on the complete chat dataset. Each model
+scores words and supplies votes to the shared chat rules. Timings exclude
+training and loading.
 
 See the [detector comparison](comparison.md) for Lingua and fastText results.

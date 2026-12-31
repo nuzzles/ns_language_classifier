@@ -19,6 +19,7 @@ export interface Classifier {
   languages: string[];
   timings: LoadTimings;
   predict(text: string): Prediction;
+  predictChat(text: string): Prediction;
   trigrams(text: string, limit?: number): Trigram[];
 }
 
@@ -30,9 +31,11 @@ export const loadClassifier: (assets?: Assets) => Promise<Classifier> = createLo
   init,
   (bytes): Omit<Classifier, "timings"> => {
     const model = new WasmClassifier(bytes);
+    const predict = (text: string): Prediction => JSON.parse(model.predict(text));
     return {
       languages: JSON.parse(languages()),
-      predict: text => JSON.parse(model.predict(text)),
+      predict,
+      predictChat: predict,
       trigrams: (text, limit = 16) => JSON.parse(model.trigrams(text, limit)),
     };
   },

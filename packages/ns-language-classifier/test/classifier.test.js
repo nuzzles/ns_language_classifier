@@ -48,7 +48,7 @@ test("WASM and the Rust CLI agree on every evaluation message", async () => {
     encoding: "utf8",
   });
   const expected = output.trim().split("\n").map(line => JSON.parse(line));
-  assert.deepEqual(messages.map(text => model.predict(text)), expected);
+  assert.deepEqual(messages.map(text => model.predictChat(text)), expected);
 });
 
 test("votes and trigram counts follow the language list", () => {

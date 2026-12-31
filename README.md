@@ -2,10 +2,10 @@
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
-A Rust experiment in identifying the language of short chat messages for Netspeak.
-It supports English, French and Persian, with hints for mixed or ambiguous messages.
+Compare how five classifier modes handle Netspeak chat. Each returns one of
+ten labels, including mixed languages, shorthand and ambiguous messages.
 
-[Playground](https://nuzzles.github.io/ns_language_classifier/) · [Roadmap](ROADMAP.md)
+[Playground](https://nuzzles.github.io/ns_language_classifier/) · [Evaluation](https://nuzzles.github.io/ns_language_classifier/?evaluation) · [Roadmap](ROADMAP.md)
 
 ## Development
 

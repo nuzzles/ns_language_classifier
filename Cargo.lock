@@ -3683,6 +3683,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ns_language_classifier_chat"
+version = "0.1.0"
+dependencies = [
+ "ns_languages",
+ "serde",
+ "serde_json",
+ "unicode-script",
+]
+
+[[package]]
 name = "ns_language_classifier_eval"
 version = "0.1.0"
 dependencies = [
@@ -3691,7 +3701,6 @@ dependencies = [
  "ns_language_classifier_linear",
  "ns_language_classifier_lingua",
  "ns_language_classifier_n_gram",
- "ns_languages",
  "serde_json",
 ]
 
@@ -3700,6 +3709,7 @@ name = "ns_language_classifier_fasttext"
 version = "0.1.0"
 dependencies = [
  "fasttext",
+ "ns_language_classifier_chat",
  "ns_languages",
  "wasm-bindgen",
 ]
@@ -3708,6 +3718,7 @@ dependencies = [
 name = "ns_language_classifier_linear"
 version = "0.1.0"
 dependencies = [
+ "ns_language_classifier_chat",
  "ns_languages",
  "wasm-bindgen",
 ]
@@ -3727,6 +3738,7 @@ name = "ns_language_classifier_lingua"
 version = "0.1.0"
 dependencies = [
  "lingua",
+ "ns_language_classifier_chat",
  "ns_languages",
  "wasm-bindgen",
 ]
@@ -3735,10 +3747,10 @@ dependencies = [
 name = "ns_language_classifier_n_gram"
 version = "0.1.0"
 dependencies = [
+ "ns_language_classifier_chat",
  "ns_languages",
  "ns_ngram_weights",
  "serde",
- "unicode-script",
 ]
 
 [[package]]

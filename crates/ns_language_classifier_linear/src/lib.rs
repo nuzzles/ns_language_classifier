@@ -1,4 +1,5 @@
 //! A three-language linear model. Only the trainer needs Burn.
+use ns_language_classifier_chat::{self as chat, Prediction, Vote};
 use ns_languages::{
     LANGUAGES, Language,
     features::{grams, tokens},
@@ -59,15 +60,31 @@ impl LinearModel {
 
     /// Adding one row per occurrence computes the same scores as multiplying
     /// a dense vector of fragment counts by the learned matrix.
-    pub fn predict(&self, text: &str) -> Option<Language> {
+    fn scores(&self, text: &str) -> [f32; CLASSES] {
         let mut scores = [0.0; CLASSES];
         for row in features(text) {
             for (i, score) in scores.iter_mut().enumerate() {
                 *score += self.0[row * CLASSES + i];
             }
         }
+        scores
+    }
+
+    pub fn predict(&self, text: &str) -> Option<Language> {
+        let scores = self.scores(text);
         let best = (0..CLASSES).find(|&i| (0..CLASSES).all(|j| i == j || scores[i] > scores[j]))?;
         Some(LANGUAGES[best])
+    }
+
+    pub fn predict_chat(&self, text: &str) -> Prediction {
+        chat::predict(text, |word| {
+            let scores = self.scores(word);
+            // A one-point logit lead means about 2.7 times the runner-up's odds.
+            let margin = if word.chars().count() <= 3 { 2.0 } else { 1.0 };
+            (0..CLASSES)
+                .find(|&i| (0..CLASSES).all(|j| i == j || scores[i] - scores[j] >= margin))
+                .map_or(Vote::Unknown, |i| Vote::Language(LANGUAGES[i]))
+        })
     }
 }
 
@@ -86,6 +103,10 @@ mod browser {
             LinearModel::decode(bytes)
                 .map(Detector)
                 .map_err(JsError::new)
+        }
+
+        pub fn predict_chat(&self, text: &str) -> String {
+            self.0.predict_chat(text).json()
         }
 
         pub fn predict(&self, text: &str) -> Option<String> {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import cases from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
-import { evaluate } from "../src/evaluate.ts";
+import { evaluate, warmAverage } from "../src/evaluate.ts";
 
 test("an English-only classifier has perfect English recall but misses other languages", () => {
   const languages = ["english", "french", "persian"];
@@ -64,16 +64,26 @@ test("the independent set has unique messages and no development examples", asyn
   assert.equal(stats.total, 152);
 });
 
-test("every detector is scored against the same subset, including abstentions and out-of-set guesses", () => {
-  for (const dataset of ["development", "holdout"]) {
-    const count = dataset === "holdout" ? 96 : cases.english.length + cases.french.length + cases.persian.length;
-    const stats = evaluate({ predict: () => ({ label: "Spanish" }) }, dataset, true);
+test("all ten labels count toward accuracy and warm timings", () => {
+  for (const [dataset, count] of [["development", 92], ["holdout", 152]]) {
+    const seen = new Set();
+    const model = { predict: text => { seen.add(text); return { label: "english" }; } };
+    const stats = evaluate(model, dataset);
+    assert.equal(stats.labels.length, 10);
     assert.equal(stats.total, count);
-    assert.equal(stats.other, count);
-    assert.equal(stats.correct, 0);
-    assert.equal(stats.labels.length, 3);
-    const unknown = evaluate({ predict: () => ({ label: "unknown" }) }, dataset, true);
-    assert.equal(unknown.abstained, count);
-    assert.equal(unknown.correct, 0);
+    assert.equal(stats.offered, count);
+    assert.equal(stats.wrongHints, count - stats.correct);
+    assert.equal(stats.mistakes.length, stats.wrongHints);
+    assert.ok(stats.mistakes.some(r => r.expected === "shorthand"));
+    seen.clear();
+    warmAverage(model, dataset);
+    assert.equal(seen.size, count);
   }
+});
+
+test("a correct abstention counts toward accuracy without offering a hint", () => {
+  const stats = evaluate({ predict: () => ({ label: "ambiguous" }) });
+  assert.equal(stats.offered, 0);
+  assert.equal(stats.wrongHints, 0);
+  assert.equal(stats.correct, cases.ambiguous.length);
 });
