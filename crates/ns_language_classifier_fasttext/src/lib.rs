@@ -28,7 +28,7 @@ impl Detector {
         Ok(Self(ft))
     }
 
-    pub fn predict_chat(&self, text: &str, restrict: bool) -> Prediction {
+    pub fn predict(&self, text: &str, restrict: bool) -> Prediction {
         // A short word like "on" can win English in an otherwise French
         // message. Let a confident phrase break ties on weak word evidence.
         let words: Vec<_> = tokens(text).collect();
@@ -79,18 +79,6 @@ impl Detector {
         }
         Vote::Unknown
     }
-
-    // Asking for just the winner avoids sorting the other 175 labels.
-    pub fn detect(&self, text: &str, restrict: bool) -> Option<String> {
-        let k = if restrict { 176 } else { 1 };
-        self.0
-            .predict(text, k, 0.0)
-            .into_iter()
-            .find_map(|prediction| {
-                let code = prediction.label.strip_prefix("__label__")?;
-                (!restrict || supported(code).is_some()).then(|| code.to_owned())
-            })
-    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -116,14 +104,7 @@ mod browser {
             text: &str,
             restrict: Option<bool>,
         ) -> Result<Ts<Prediction>, JsError> {
-            Ok(self
-                .0
-                .predict_chat(text, restrict.unwrap_or(false))
-                .into_ts()?)
-        }
-
-        pub fn detect(&self, text: &str, restrict: Option<bool>) -> Option<String> {
-            self.0.detect(text, restrict.unwrap_or(false))
+            Ok(self.0.predict(text, restrict.unwrap_or(false)).into_ts()?)
         }
     }
 }

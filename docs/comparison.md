@@ -1,10 +1,13 @@
 # Comparing Netspeak chat decisions
 
-Run `./scripts/compare-detectors.sh` on macOS or Linux with Rust, curl and
-shasum installed. It trains the linear model, downloads and checks the
-[fastText lid.176.ftz model](https://fasttext.cc/docs/en/language-identification.html)
-and runs the release evaluator with the optional `references` feature.
-The 938,013-byte fastText model is licensed under
+Run the native comparison after building all [browser packages](#browser-packages).
+
+```sh
+cargo run --locked --release -p ns_language_classifier_eval --features references -- \
+  apps/ns_language_classifier_eval/challenge.json --linear target/linear.bin --references target/lid.176.ftz
+```
+
+The [fastText lid.176 model](https://fasttext.cc/docs/en/language-identification.html) is licensed under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 The build copies it to a separate weight package. No evaluation messages leave the machine.
 
@@ -43,32 +46,9 @@ helps three-way accuracy. It earns no local decisions. A needless review hurts
 three-way accuracy and coverage. If a model never blocks, its block precision
 is undefined.
 
-These results are for French learners.
-
-| Data set | Model | Correct local decisions | Local coverage | Correct blocks | Three-way accuracy |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Game chat | N-gram | 71/71 (100%) | 61.21% | 38/38 | 88.79% |
-| Game chat | Burn linear | 71/71 (100%) | 61.21% | 38/38 | 88.79% |
-| OpenAssistant | N-gram | 7,960/7,960 (100%) | 79.60% | 7,292/7,292 | 91.60% |
-| OpenAssistant | Burn linear | 7,957/7,957 (100%) | 79.57% | 7,310/7,310 | 91.57% |
-| MASSIVE | N-gram | 2,718/2,718 (100%) | 90.60% | 1,876/1,876 | 90.60% |
-| MASSIVE | Burn linear | 2,705/2,705 (100%) | 90.17% | 1,879/1,879 | 90.17% |
-| Short dialogue | N-gram | 3,709/3,709 (100%) | 74.18% | 2,496/2,496 | 84.18% |
-| Short dialogue | Burn linear | 3,696/3,697 (99.97%) | 73.94% | 2,509/2,510 | 83.92% |
-| Dialogue audit | N-gram | 3,753/3,757 (99.89%) | 75.14% | 2,556/2,559 | 85.06% |
-| Dialogue audit | Burn linear | 3,747/3,751 (99.89%) | 75.02% | 2,569/2,572 | 84.94% |
-
-On the 116 chat cases, both models went from 41 correct local decisions in
-42 attempts to 71 in 71. They handled 71 of the 84 eligible messages locally
-(84.52%) and deferred 13 unnecessarily. The other 32 require review, so
-perfect routing gives 72.41% local coverage. OpenAssistant also has a ceiling
-of 88%. Only MASSIVE met all the targets in this run.
-
-The dialogue audit used a fresh sample after model selection. Both models
-missed the block precision goal with three false blocks apiece (99.88%).
-The source tags describe the subtitle track. Some lines contain a quoted
-title or a person's name. We kept the original tags and counted the errors.
-Use new player data for the next independent test.
+The 116 synthetic chat cases include 32 messages that require review.
+Even perfect routing gives 72.41% local coverage on this set. Compare
+the decisions and coverage together. Public language tags can be noisy.
 
 A false block includes a message that should have gone to review. A wrong-language
 send is an allow where the policy required a block. Missed reviews include both
@@ -106,26 +86,6 @@ with at least 100 scored actions apiece. The floors are 95% for allowing and
 98% for blocking. A missing cutoff means review. Validation precision is an
 observed proportion. Even zero mistakes in 100 blocks gives little evidence
 about a one-in-a-thousand error rate.
-
-## Choosing the thresholds
-
-We tested language-specific words, adjacent pairs, spelling margins,
-quantization and several rules for mixed messages. The table shows validation
-for a French learner. The [switch check](../scripts/detectors.test.mjs) uses 80 deliberately mixed short
-messages for development. They share templates and count separately from
-the 6,733 validation messages.
-
-| N-gram variant | Local decisions | False blocks | Switches reviewed |
-| --- | ---: | ---: | ---: |
-| Three votes with a supporting phrase | 5,130 | 2 | 24/80 |
-| Require six votes | 4,999 | 1 | 71/80 |
-| Protect strong minority words, minimum three votes | 5,009 | 2 | 80/80 |
-| Protect strong minority words, minimum six votes | 4,907 | 1 | 80/80 |
-
-We kept the six-vote minimum to avoid an extra false block. Both final
-models also reviewed all 160 longer switch examples used for development.
-These checks exercise a known failure mode. They cannot estimate how often
-players switch languages or how well the rule generalizes.
 
 ## Evaluation sources
 
@@ -196,11 +156,9 @@ The scores measure each model together with these chat rules.
 
 ## Browser packages
 
-Run `pnpm build:wasm --release` followed by `pnpm build:detectors` after installing
-the [development tools](development.md#running-locally). The second command
-trains the linear model locally and verifies the fastText download with SHA-256.
-The workspace packages each export a cached `loadClassifier()` with the same
-[initialization timings](development.md#using-the-packages).
+Run `pnpm build:wasm --release --all` after installing the
+[development tools](development.md#running-locally). This trains the
+linear model and verifies the fastText download with SHA-256.
 
 | Package | [Direct WASM handle](development.md#using-a-wasm-handle-directly) | Data |
 | --- | --- | --- |
@@ -209,24 +167,21 @@ The workspace packages each export a cached `loadClassifier()` with the same
 | ns-language-classifier-lingua | `LinguaClassifier()` | Embedded in its WASM |
 | ns-language-classifier-fasttext | `FastTextClassifier(weights)` | ns-language-classifier-fasttext-weights/lid.176.ftz |
 
-On each direct handle, `predict(text)` returns a chat prediction. Linear,
-Lingua and fastText also expose `detect(text)` for the ISO language code.
-Pass `true` as the second argument to either fastText method to restrict
-it to Netspeak’s three languages.
+Every handle and cached loader returns the same chat prediction shape from
+`predict(text)`. Votes follow English, French, Persian order. Pass `true`
+as the second argument to fastText to restrict its ranking to those languages.
+Serve each separate file under `/ns-language-classifier/` or pass a trusted
+`weightsUrl`. Include the weight packages' credits when distributing the files.
 
-Serve the separate files under `/ns-language-classifier/` or pass a trusted
-`weightsUrl`. Include each weight package’s credits when distributing its data.
-The cached loaders expose chat predictions as `predictChat`, with votes in
-English, French, Persian order. Their existing `predict` methods still return
-an ISO code for linear, Lingua and fastText, and a chat prediction for N-gram.
+## Performance
 
-```ts
-import { decide } from "ns-language-classifier/policy";
-import { loadClassifier } from "ns-language-classifier-fasttext";
+[Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) runs
+ten warm passes over the selected set plus five 280-character probes. The peak
+budget is one 120 FPS frame (8.33 ms). The combined peak includes all five
+synchronous calls. Profile rendering and game logic alongside inference on
+your slowest target device. Move inference to a worker if frame times suffer.
 
-const model = await loadClassifier();
-const prediction = model.predictChat("Je suis very tired", true);
-// { kind: "ambiguous", value: "mixed_text" }
-decide(prediction, "french"); // "review"
-decide(model.predictChat("gg wp"), "french"); // "allow"
-```
+Startup measures wall time from the first request to a usable model. Downloads
+and compilation overlap. The page shows Brotli quality 11 sizes measured at
+build time. Actual transfers depend on the server. Cross-origin servers must
+set `Timing-Allow-Origin` for detailed network timings.

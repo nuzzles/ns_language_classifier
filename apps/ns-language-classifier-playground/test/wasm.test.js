@@ -12,6 +12,8 @@ for (const [suffix, name, wasm, file] of [
 ]) {
   test(name + " is the only public WASM handle", async () => {
     const pkg = "ns-language-classifier" + suffix;
+    const loader = await import(suffix ? pkg : pkg + "/loader");
+    assert.equal(typeof loader.loadClassifier, "function");
     const api = await import(pkg + "/wasm");
     assert.deepEqual(Object.keys(api).sort(), [name, "default", "initSync"].sort());
     const Classifier = api[name];
@@ -27,7 +29,7 @@ for (const [suffix, name, wasm, file] of [
         assert.deepEqual(model.languages, ["english", "french", "persian"]);
         assert.equal(model.trigrams("Bonjour", 4).length, 4);
       } else {
-        assert.equal(model.detect("Bonjour tout le monde"), "fr");
+        assert.equal("detect" in model, false);
       }
     } finally {
       model.free();

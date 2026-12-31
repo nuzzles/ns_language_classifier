@@ -54,7 +54,7 @@ export function Playground() {
               Toy classifier
             </span>
           </div>
-          <TabsList aria-label="Classifier views" variant="line">
+          <TabsList aria-label="Classifier views">
             <TabsTrigger value="playground"><SquareTerminal />Playground</TabsTrigger>
             <TabsTrigger value="comparison"><ChartNoAxesColumn />Comparison</TabsTrigger>
             <TabsTrigger value="evaluation"><ListChecks />Eval</TabsTrigger>

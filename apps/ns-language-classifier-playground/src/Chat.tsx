@@ -57,7 +57,7 @@ export function Chat({ entries, message, setMessage, target, setTarget }: Target
         <div className="panel-heading">
           <label htmlFor="message"><MessageSquareText />Message</label>
           <span className="ml-auto font-mono text-xs text-muted-foreground">{Array.from(message).length}/{budgets.characters}</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Clear message" title="Clear message"
+          <Button variant="ghost" aria-label="Clear message" title="Clear message"
             disabled={!message} onClick={() => {
               setMessage("");
               input.current?.focus();
@@ -66,7 +66,7 @@ export function Chat({ entries, message, setMessage, target, setTarget }: Target
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm"><BookOpen />Examples<ChevronDown className="size-3.5" /></Button>
+              <Button><BookOpen />Examples<ChevronDown className="size-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" collisionPadding={12} className="w-80 max-w-[90vw] rounded-xl p-1.5"
               onCloseAutoFocus={event => {

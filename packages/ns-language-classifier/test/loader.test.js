@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import { loadClassifier } from "ns-language-classifier/loader";
@@ -26,10 +27,14 @@ test("separates first-byte latency from transfer time and ignores old requests",
 test("starts both requests before either resolves and shares work across mounts", async t => {
   const requests = [];
   const { promise, resolve } = Promise.withResolvers();
-  t.mock.method(globalThis, "fetch", async url => {
+  t.mock.method(globalThis, "fetch", async (url, { integrity }) => {
     requests.push(url);
     await promise;
-    if (url === "/ns-language-classifier/ngram.bin") return new Response(await readFile(weights));
+    if (url === "/ns-language-classifier/ngram.bin") {
+      const bytes = await readFile(weights);
+      assert.equal(integrity, "sha256-" + createHash("sha256").update(bytes).digest("base64"));
+      return new Response(bytes);
+    }
     return new Response(await readFile(new URL(url)), { headers: { "Content-Type": "application/wasm" } });
   });
 
@@ -55,9 +60,10 @@ test("starts both requests before either resolves and shares work across mounts"
 test("failed downloads and invalid weights leave initialization open for retry", async t => {
   // Use a fresh WASM instance, independent of the successful load above.
   const { default: init, NetspeakClassifierNgram } = await import("../dist/classifier.js?retry");
+  const ready = Promise.withResolvers();
   const load = createLoader(
-    { wasmUrl: new URL("../dist/classifier_bg.wasm", import.meta.url).href },
-    init,
+    { wasmUrl: new URL("../dist/classifier_bg.wasm", import.meta.url).href, weightsUrl: "/test.bin" },
+    async options => { await init(options); ready.resolve(); },
     bytes => {
       const model = new NetspeakClassifierNgram(bytes);
       return { predict: text => model.predict(text) };
@@ -74,7 +80,10 @@ test("failed downloads and invalid weights leave initialization open for retry",
     }
     assert.equal(url, assets.weightsUrl);
     calls++;
-    if (calls === 1) return new Response(null, { status: 503 });
+    if (calls === 1) {
+      await ready.promise;
+      return new Response(null, { status: 503 });
+    }
     return new Response(calls === 2 ? "invalid" : bytes);
   });
   await assert.rejects(load(assets), /Weights download failed.*503/);
@@ -89,4 +98,48 @@ test("failed downloads and invalid weights leave initialization open for retry",
   assert.equal(model.timings.weightsBytes, bytes.byteLength);
   assert.equal(calls, 3);
   assert.equal(wasmCalls, 1);
+});
+
+test("the last subscriber can cancel both downloads and immediately retry", async t => {
+  const pending = [];
+  t.mock.method(globalThis, "fetch", (url, { signal }) => {
+    pending.push(signal);
+    return new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  });
+  const load = createLoader({ wasmUrl: "/model.wasm", weightsUrl: "/model.bin" }, assert.fail, assert.fail);
+  const first = new AbortController();
+  const second = new AbortController();
+  const a = load({ signal: first.signal });
+  const b = load({ signal: second.signal });
+  first.abort();
+  await assert.rejects(a, { name: "AbortError" });
+  assert.equal(pending.length, 2);
+  assert.ok(pending.every(s => !s.aborted));
+  second.abort();
+  assert.ok(pending.every(s => s.aborted));
+  const third = new AbortController();
+  const c = load({ signal: third.signal });
+  assert.equal(pending.length, 4);
+  await assert.rejects(b, { name: "AbortError" });
+  third.abort();
+  await assert.rejects(c, { name: "AbortError" });
+  assert.ok(pending.every(s => s.aborted));
+});
+
+test("bad responses never initialize a model and retries reload stale cache entries", async t => {
+  const wasm = await readFile(new URL("../dist/classifier_bg.wasm", import.meta.url));
+  const errors = [
+    new Response("index", { headers: { "Content-Type": "Text/HTML; charset=utf-8" } }),
+    new Response(new Uint8Array()),
+  ];
+  const caches = [];
+  t.mock.method(globalThis, "fetch", async (url, { cache }) => {
+    if (url.endsWith(".wasm")) return new Response(wasm);
+    caches.push(cache);
+    return errors.shift();
+  });
+  const load = createLoader({ wasmUrl: "/model.wasm", weightsUrl: "/model.bin" }, async () => {}, assert.fail);
+  await assert.rejects(load(), /received HTML/);
+  await assert.rejects(load(), /Empty weights/);
+  assert.deepEqual(caches, ["default", "reload"]);
 });

@@ -14,13 +14,16 @@ fn run(args: &[&str]) -> String {
 #[test]
 fn words_form_one_message() {
     let result = run(&["Je", "suis", "very", "tired"]);
-    assert_eq!(result.trim(), classifier::predict("Je suis very tired"));
+    let prediction: serde_json::Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(prediction["label"]["value"], "mixed_text");
+    assert!(prediction.get("decision").is_none());
 }
 
 #[test]
 fn double_dash_treats_flags_as_chat_text() {
     assert!(run(&["--help"]).contains("stdin"));
-    assert_eq!(run(&["--", "--help"]).trim(), classifier::predict("--help"));
+    let prediction: serde_json::Value = serde_json::from_str(&run(&["--", "--help"])).unwrap();
+    assert_eq!(prediction["words"], 1);
 }
 
 #[test]

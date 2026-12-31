@@ -79,17 +79,10 @@ function checkChat(predict, expectedCorrect) {
   }
 }
 
-const codes = { english: "en", french: "fr", persian: "fa" };
-function score(predict) {
-  return Object.entries(codes).map(([label, code]) =>
-    holdout[label].filter(text => predict(text) === code).length
-  );
-}
-
-for (const [name, file, expected, chatCorrect] of [
-  ["linear", "linear.bin", [31, 30, 32], 138],
-  ["lingua", null, [32, 30, 32], 128],
-  ["fasttext", "lid.176.ftz", [26, 30, 30], 121],
+for (const [name, file, chatCorrect] of [
+  ["linear", "linear.bin", 138],
+  ["lingua", null, 128],
+  ["fasttext", "lid.176.ftz", 121],
 ]) {
   test(name + " reproduces native regression results in WASM", async t => {
     const requests = [];
@@ -105,18 +98,15 @@ for (const [name, file, expected, chatCorrect] of [
     });
     const first = loadClassifier();
     assert.equal(loadClassifier(), first);
-    const { predict, predictChat, timings } = await first;
+    const { predict, timings } = await first;
     assert.equal(requests.length, file ? 2 : 1);
     if (file) assert.equal(requests[1], "/ns-language-classifier/" + file);
     assert.equal(timings.weightsBytes, { linear: 1887621, fasttext: 938013, lingua: 0 }[name]);
     assert.ok(timings.wasmBytes > 0);
-    checkChat(predictChat, chatCorrect);
-    if (name === "linear") checkSwitches(predictChat);
-    assert.deepEqual(score(predict), expected);
+    checkChat(predict, chatCorrect);
+    if (name === "linear") checkSwitches(predict);
     if (name === "fasttext") {
-      checkChat(text => predictChat(text, true), 124);
-      assert.deepEqual(score(text => predict(text, true)), [29, 30, 32]);
-      assert.equal(predict("Hola mundo, ¿cómo estás?"), "es");
+      checkChat(text => predict(text, true), 124);
       assert.equal(requests.length, 2);
     }
   });

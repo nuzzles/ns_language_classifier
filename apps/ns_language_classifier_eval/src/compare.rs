@@ -4,7 +4,7 @@ use ns_language_classifier_linear::LinearModel;
 use ns_language_classifier_n_gram::{Decision, Label, MODEL, Prediction};
 use ns_languages::{LANGUAGES, Language};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, hint::black_box, time::Instant};
+use std::collections::BTreeMap;
 
 pub type Cases = BTreeMap<Label, Vec<String>>;
 
@@ -17,7 +17,7 @@ pub fn compare(args: &Args, cases: &Cases) -> Result<(), Box<dyn std::error::Err
     run("classifier", &|text| MODEL.predict(text));
     if let Some(path) = &args.linear {
         let linear = LinearModel::decode(&std::fs::read(path)?)?;
-        run("linear", &|text| linear.predict_chat(text));
+        run("linear", &|text| linear.predict(text));
     }
     #[cfg(feature = "references")]
     if let Some(path) = &args.references {
@@ -25,9 +25,9 @@ pub fn compare(args: &Args, cases: &Cases) -> Result<(), Box<dyn std::error::Err
         use ns_language_classifier_lingua::Detector as Lingua;
         let ft = FastText::load(&std::fs::read(path)?)?;
         let lingua = Lingua::default();
-        run("lingua", &|text| lingua.predict_chat(text));
-        run("fasttext", &|text| ft.predict_chat(text, false));
-        run("restricted", &|text| ft.predict_chat(text, true));
+        run("lingua", &|text| lingua.predict(text));
+        run("fasttext", &|text| ft.predict(text, false));
+        run("restricted", &|text| ft.predict(text, true));
     }
     if let Some(path) = &args.counts {
         std::fs::write(path, serde_json::to_string(&results)? + "\n")?;
@@ -147,19 +147,5 @@ fn report(name: &str, cases: &Cases, predict: &dyn Fn(&str) -> Prediction, expor
         );
         return Value::Array(rows.collect());
     }
-    let mut times = Vec::new();
-    for _ in 0..20 {
-        for text in cases.values().flatten() {
-            let start = Instant::now();
-            black_box(predict(black_box(text)));
-            times.push(start.elapsed());
-        }
-    }
-    times.sort_unstable();
-    println!(
-        "Warm p50 {:.2?}, p95 {:.2?}",
-        times[times.len() / 2],
-        times[times.len() * 95 / 100]
-    );
     Value::Null
 }

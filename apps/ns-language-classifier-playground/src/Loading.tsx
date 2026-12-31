@@ -29,7 +29,7 @@ export function Loading({ entries, retry }: { entries: Entry[]; retry: () => voi
         ) : (
           <div className="flex items-center justify-between gap-2">
             <p role="alert" className="note">{failed.map(entry => names[entry.id]).join(", ")}</p>
-            <Button size="sm" onClick={retry}><RotateCw />Retry</Button>
+            <Button onClick={retry}><RotateCw />Retry</Button>
           </div>
         )}
       </section>

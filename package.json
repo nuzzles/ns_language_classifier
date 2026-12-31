@@ -8,10 +8,8 @@
     "pack:weights": "pnpm build:weights && pnpm --filter ns-language-classifier-weights pack",
     "build:wasm": "./scripts/package-ns-language-classifier.sh",
     "pack:wasm": "pnpm build:wasm --release && pnpm --filter ns-language-classifier pack",
-    "build:detectors": "./scripts/package-detectors.sh && pnpm --filter ns-language-classifier-linear --filter ns-language-classifier-lingua --filter ns-language-classifier-fasttext build",
     "dev:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground dev",
     "build:playground": "pnpm --filter @nuzzles/ns-language-classifier-playground build",
-    "bench:compression": "pnpm build:wasm --check && node scripts/compression.mjs",
-    "check": "pnpm build:wasm --check && pnpm build:detectors && pnpm -r check && pnpm -r test && node --test scripts/detectors.test.mjs"
+    "check": "pnpm build:wasm --all --check && pnpm -r check && pnpm -r test && node --test scripts/detectors.test.mjs"
   }
 }

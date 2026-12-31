@@ -1,32 +1,21 @@
-import type { Language, Prediction, Trigram } from "#classifier-types";
-export type { Prediction, Trigram } from "#classifier-types";
-export * from "./policy.js";
+import { createLoader } from "./runtime.js";
 import init, { NetspeakClassifierNgram } from "./wasm.js";
-import { createLoader, type Assets, type LoadTimings } from "./runtime.js";
+import { weights } from "../dist/weights.js";
+export type { Prediction, Trigram } from "#classifier-types";
 export type { Assets, LoadTimings, NetworkTiming } from "./runtime.js";
+export * from "./policy.js";
 
-export interface Classifier {
-  languages: Language[];
-  timings: LoadTimings;
-  predict(text: string): Prediction;
-  predictChat(text: string): Prediction;
-  trigrams(text: string, limit?: number): Trigram[];
-}
+export type Classifier = Awaited<ReturnType<typeof loadClassifier>>;
 
-export const loadClassifier: (assets?: Assets) => Promise<Classifier> = createLoader(
-  {
-    wasmUrl: new URL("./classifier_bg.wasm", import.meta.url).href,
-    weightsUrl: "/ns-language-classifier/ngram.bin",
-  },
+export const loadClassifier = createLoader(
+  { wasmUrl: new URL("./classifier_bg.wasm", import.meta.url).href, ...weights },
   init,
-  (bytes): Omit<Classifier, "timings"> => {
+  (bytes) => {
     const model = new NetspeakClassifierNgram(bytes);
-    const predict = (text: string): Prediction => model.predict(text);
     return {
       languages: model.languages,
-      predict,
-      predictChat: predict,
-      trigrams: (text, limit = 16) => model.trigrams(text, limit),
+      predict: model.predict.bind(model),
+      trigrams: (text: string, limit = 16) => model.trigrams(text, limit),
     };
   },
 );

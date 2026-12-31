@@ -10,3 +10,6 @@ ns_language_classifier_linear.workspace = true
 ns_languages.workspace = true
 clap.workspace = true
 burn-tensor = { version = "0.22.1", default-features = false, features = ["std", "flex", "autodiff"] }
+
+[dev-dependencies]
+ns_language_classifier_chat.workspace = true

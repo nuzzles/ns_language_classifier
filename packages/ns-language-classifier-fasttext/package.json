@@ -14,14 +14,11 @@
   },
   "files": [
     "dist/index.js", "dist/index.d.ts",
+    "dist/weights.js",
     "dist/wasm.js", "dist/wasm.d.ts",
     "dist/fasttext.js", "dist/fasttext.d.ts", "dist/fasttext_bg.wasm",
     "dist/CREDITS.txt", "LICENSE-fasttext"
   ],
-  "scripts": {
-    "build": "tsc",
-    "check": "tsc --noEmit"
-  },
   "dependencies": {
     "ns-language-classifier": "workspace:*"
   },

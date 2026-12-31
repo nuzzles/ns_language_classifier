@@ -86,7 +86,10 @@ mod tests {
             ("bonjour les enfants", French),
             ("سلام دوستان", Persian),
         ] {
-            assert_eq!(model.predict(text), Some(language));
+            assert_eq!(
+                model.predict(text).label,
+                ns_language_classifier_chat::Label::Language(language)
+            );
         }
     }
 }

@@ -1,12 +1,14 @@
-import type { Classifier } from "ns-language-classifier";
-import { useEffect, useMemo, useState } from "react";
+import { useClassifier, useLanguageClassifier, type Classifier, type ClassifierState } from "ns-language-classifier";
+import { loadClassifier as linear } from "ns-language-classifier-linear";
+import { loadClassifier as lingua } from "ns-language-classifier-lingua";
+import { loadClassifier as fastText } from "ns-language-classifier-fasttext";
+import { useMemo } from "react";
 
 export const groups = {
   Netspeak: ["classifier", "linear"],
   External: ["lingua", "fasttext", "restricted"],
 } as const;
-export const ids = [...groups.Netspeak, ...groups.External] as const;
-export type Id = typeof ids[number];
+export type Id = (typeof groups)[keyof typeof groups][number];
 export function origin(id: Id) {
   return groups.Netspeak.some(model => model === id) ? "Netspeak" : "External";
 }
@@ -29,50 +31,42 @@ export const descriptions: Record<Id, string> = {
 export type Detector = Pick<Classifier, "predict" | "timings"> & Partial<Pick<Classifier, "trigrams">>;
 
 const base = import.meta.env.BASE_URL + "ns-language-classifier/";
-async function load(id: Id): Promise<Detector> {
-  if (id === "classifier") {
-    const { loadClassifier } = await import("ns-language-classifier/loader");
-    return loadClassifier({ weightsUrl: base + "ngram.bin" });
-  }
-  if (id === "linear") {
-    const { loadClassifier } = await import("ns-language-classifier-linear");
-    const model = await loadClassifier({ weightsUrl: base + "linear.bin" });
-    return { timings: model.timings, predict: model.predictChat };
-  }
-  if (id === "lingua") {
-    const { loadClassifier } = await import("ns-language-classifier-lingua");
-    const model = await loadClassifier();
-    return { timings: model.timings, predict: model.predictChat };
-  }
-  const { loadClassifier } = await import("ns-language-classifier-fasttext");
-  const model = await loadClassifier({ weightsUrl: base + "lid.176.ftz" });
-  return { timings: model.timings, predict: text => model.predictChat(text, id === "restricted") };
-}
 
 export type ReadyEntry = { id: Id; model: Detector };
-export type Entry = { id: Id; model?: Detector; error?: string };
+export type Entry = { id: Id; model?: Detector; error?: Error };
+
+function entry(id: Id, state: ClassifierState<Detector>): Entry {
+  switch (state.status) {
+    case "loading": return { id };
+    case "error": return { id, error: state.error };
+    case "ready": return { id, model: state.classifier };
+  }
+}
 
 export function useDetectors() {
-  const [entries, setEntries] = useState<Partial<Record<Id, Entry>>>({});
-  const [attempt, setAttempt] = useState(0);
-  const rows = useMemo(() => ids.map(id => entries[id] ?? { id }), [entries]);
+  const ngram = useLanguageClassifier({ weightsUrl: base + "ngram.bin" });
+  const burn = useClassifier(linear, { weightsUrl: base + "linear.bin" });
+  const reference = useClassifier(lingua);
+  const fast = useClassifier(fastText, { weightsUrl: base + "lid.176.ftz" });
 
-  useEffect(() => {
-    let active = true;
-    function save(entry: Entry) {
-      if (active) setEntries(previous => ({ ...previous, [entry.id]: entry }));
-    }
-    // Each package caches its own promise. One failure never blocks the rest.
-    for (const id of ids) {
-      load(id).then(model => save({ id, model }), error => save({ id, error: String(error) }));
-    }
-    return () => { active = false; };
-  }, [attempt]);
+  // Both rankings use one fastText handle, one download and one retry.
+  const entries = useMemo(() => [
+    entry("classifier", ngram),
+    entry("linear", burn),
+    entry("lingua", reference),
+    entry("fasttext", fast),
+    fast.status === "ready"
+      ? { id: "restricted" as const, model: {
+        timings: fast.classifier.timings,
+        predict: (text: string) => fast.classifier.predict(text, true),
+      } }
+      : entry("restricted", fast),
+  ], [ngram, burn, reference, fast]);
 
   function retry() {
-    setEntries(previous => Object.fromEntries(Object.entries(previous).filter(([, entry]) => entry.model)));
-    setAttempt(n => n + 1);
+    for (const state of [ngram, burn, reference, fast]) {
+      if (state.status === "error") state.retry();
+    }
   }
-
-  return { entries: rows, retry };
+  return { entries, retry };
 }

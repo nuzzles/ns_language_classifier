@@ -1,31 +1,40 @@
 import { useEffect, useState } from "react";
-import { loadClassifier, type Assets, type Classifier } from "./loader.js";
+import { loadClassifier, type Assets } from "./loader.js";
 
 export * from "./loader.js";
 
-type State =
+type Paths = Omit<Assets, "signal">;
+export type ClassifierState<T> =
   | { status: "loading" }
-  | { status: "ready"; classifier: Classifier }
+  | { status: "ready"; classifier: T }
   | { status: "error"; error: Error; retry: () => void };
 
-export function useLanguageClassifier({ wasmUrl, weightsUrl }: Assets = {}): State {
+export function useLanguageClassifier(assets?: Paths) {
+  return useClassifier(loadClassifier, assets);
+}
+
+/** Pass a package's stable loadClassifier function. Each mount owns its subscription. */
+export function useClassifier<T>(
+  load: (assets: Assets) => Promise<T>,
+  { wasmUrl, weightsUrl }: Paths = {},
+): ClassifierState<T> {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, setState] = useState<ClassifierState<T>>({ status: "loading" });
 
   useEffect(() => {
-    // Other components may still be waiting on the same downloads.
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     setState({ status: "loading" });
-    loadClassifier({ wasmUrl, weightsUrl }).then(
+    load({ wasmUrl, weightsUrl, signal }).then(
       classifier => {
-        if (active) setState({ status: "ready", classifier });
+        if (!signal.aborted) setState({ status: "ready", classifier });
       },
       error => {
-        if (active) setState({ status: "error", error, retry: () => setAttempt(n => n + 1) });
+        if (!signal.aborted) setState({ status: "error", error, retry: () => setAttempt(n => n + 1) });
       },
     );
-    return () => { active = false; };
-  }, [wasmUrl, weightsUrl, attempt]);
+    return () => controller.abort();
+  }, [load, wasmUrl, weightsUrl, attempt]);
 
   return state;
 }

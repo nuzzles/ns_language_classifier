@@ -1,3 +1,4 @@
+use ns_language_classifier_chat::Label;
 use ns_language_classifier_linear::{BUCKETS, CLASSES, LinearModel, features};
 use ns_languages::Language::French;
 
@@ -15,8 +16,8 @@ fn round_trip_and_reject_invalid_coefficients() {
     );
     let model = LinearModel::decode(&bytes).unwrap();
     assert_eq!(model.encode(), bytes);
-    assert_eq!(model.predict("BONJOUR!"), Some(French));
-    assert_eq!(model.predict("@bonjour 123"), None);
+    assert_eq!(model.predict("BONJOUR!").label, Label::Language(French));
+    assert_eq!(model.predict("@bonjour 123").votes, [0; 3]);
     assert!(LinearModel::decode(&bytes[..bytes.len() - 1]).is_err());
     let first = bytes[12];
     bytes[12] = 128;
@@ -48,7 +49,8 @@ fn rejects_stale_weights_and_handles_an_empty_table() {
     assert_eq!(
         LinearModel::decode(&empty.encode())
             .unwrap()
-            .predict("bonjour"),
-        None
+            .predict("bonjour")
+            .votes,
+        [0; 3]
     );
 }

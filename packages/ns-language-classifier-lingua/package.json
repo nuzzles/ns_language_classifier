@@ -18,10 +18,6 @@
     "dist/lingua.js", "dist/lingua.d.ts", "dist/lingua_bg.wasm",
     "dist/CREDITS.txt", "LICENSE-lingua"
   ],
-  "scripts": {
-    "build": "tsc",
-    "check": "tsc --noEmit"
-  },
   "dependencies": {
     "ns-language-classifier": "workspace:*"
   },

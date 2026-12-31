@@ -24,17 +24,18 @@ export function networkTiming(url: string, start: number): NetworkTiming | undef
   };
 }
 
-export async function download(url: string, name: string) {
-  const response = await fetch(url);
+export async function download(url: string, name: string, options: RequestInit) {
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`${name} download failed (HTTP ${response.status})`);
-  if (response.headers.get("content-type")?.startsWith("text/html")) {
+  if (!response.body) throw new Error(`Empty ${name} response`);
+  if (response.headers.get("content-type")?.toLowerCase().startsWith("text/html")) {
     throw new Error(`Expected ${name}, received HTML`);
   }
   return response;
 }
 
 export async function compileWasm(response: Response) {
-  if (!WebAssembly.compileStreaming || response.headers.get("content-type") !== "application/wasm") {
+  if (!WebAssembly.compileStreaming || response.headers.get("content-type")?.toLowerCase() !== "application/wasm") {
     const bytes = await response.arrayBuffer();
     const compileStart = performance.now();
     const module = await WebAssembly.compile(bytes);

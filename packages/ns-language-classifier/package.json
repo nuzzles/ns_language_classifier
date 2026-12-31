@@ -20,14 +20,13 @@
     "dist/assets.js", "dist/assets.d.ts",
     "dist/policy.js", "dist/policy.d.ts",
     "dist/runtime.js", "dist/runtime.d.ts",
+    "dist/weights.js",
     "dist/wasm.js", "dist/wasm.d.ts",
     "dist/loader.js", "dist/loader.d.ts",
     "dist/languages.js", "dist/languages.d.ts",
     "dist/classifier.js", "dist/classifier.d.ts", "dist/classifier_bg.wasm", "dist/CREDITS.txt"
   ],
   "scripts": {
-    "build": "node languages.mjs && tsc && cp ../../training-data/CREDITS.txt dist/",
-    "check": "tsc --noEmit",
     "test": "node --test test/*.test.js"
   },
   "peerDependencies": {

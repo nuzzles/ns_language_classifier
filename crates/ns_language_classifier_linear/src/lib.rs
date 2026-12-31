@@ -1,7 +1,7 @@
 //! A three-language linear model. Only the trainer needs Burn.
 use ns_language_classifier_chat::{self as chat, Prediction, Vote};
 use ns_languages::{
-    LANGUAGES, Language,
+    LANGUAGES,
     features::{grams, tokens},
 };
 
@@ -49,6 +49,7 @@ impl LinearModel {
         })
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn encode(&self) -> Vec<u8> {
         // A single scale preserves the sign and relative size of the learned
         // coefficients. Unused rows stay exactly zero, which also compresses well.
@@ -73,7 +74,9 @@ impl LinearModel {
         let (data, context) = data
             .split_at_checked(BUCKETS * CLASSES + 4)
             .ok_or("invalid linear model size")?;
-        let (header, quantized) = data.split_first_chunk::<4>().unwrap();
+        let (header, quantized) = data
+            .split_first_chunk::<4>()
+            .ok_or("missing linear scale")?;
         let scale = f32::from_le_bytes(*header);
         if !scale.is_finite() || scale <= 0.0 || quantized.contains(&128) {
             return Err("invalid linear model scale or coefficient");
@@ -99,13 +102,7 @@ impl LinearModel {
         scores
     }
 
-    pub fn predict(&self, text: &str) -> Option<Language> {
-        let scores = self.scores(text);
-        let best = (0..CLASSES).find(|&i| (0..CLASSES).all(|j| i == j || scores[i] > scores[j]))?;
-        Some(LANGUAGES[best])
-    }
-
-    pub fn predict_chat(&self, text: &str) -> Prediction {
+    pub fn predict(&self, text: &str) -> Prediction {
         chat::predict_with_context(chat::Detector::Linear, text, Some(&self.context), |word| {
             let scores = self.scores(word);
             // A one-point logit lead means about 2.7 times the runner-up's odds.
@@ -136,11 +133,7 @@ mod browser {
         }
 
         pub fn predict(&self, text: &str) -> Result<Ts<Prediction>, JsError> {
-            Ok(self.0.predict_chat(text).into_ts()?)
-        }
-
-        pub fn detect(&self, text: &str) -> Option<String> {
-            self.0.predict(text).map(|lang| lang.code().into())
+            Ok(self.0.predict(text).into_ts()?)
         }
     }
 }

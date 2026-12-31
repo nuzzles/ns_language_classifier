@@ -3736,6 +3736,7 @@ version = "0.1.0"
 dependencies = [
  "burn-tensor",
  "clap",
+ "ns_language_classifier_chat",
  "ns_language_classifier_linear",
  "ns_languages",
 ]

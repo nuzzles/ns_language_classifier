@@ -6,11 +6,7 @@ use ns_languages::Language;
 pub struct Detector(LanguageDetector);
 
 impl Detector {
-    pub fn detect(&self, text: &str) -> Option<Language> {
-        Some(language(self.0.detect_language_of(text)?))
-    }
-
-    pub fn predict_chat(&self, text: &str) -> Prediction {
+    pub fn predict(&self, text: &str) -> Prediction {
         chat::predict(chat::Detector::Lingua, text, |word| {
             let ranked = self.0.compute_language_confidence_values(word);
             // Short words have few distinctive fragments. Require stronger evidence.
@@ -70,11 +66,7 @@ mod browser {
         }
 
         pub fn predict(&self, text: &str) -> Result<Ts<Prediction>, JsError> {
-            Ok(self.0.predict_chat(text).into_ts()?)
-        }
-
-        pub fn detect(&self, text: &str) -> Option<String> {
-            self.0.detect(text).map(|lang| lang.code().into())
+            Ok(self.0.predict(text).into_ts()?)
         }
     }
 }
