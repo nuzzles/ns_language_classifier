@@ -2,5 +2,5 @@
 node_modules/
 dist/
 *.tgz
-/apps/ns-language-classifier-playground/public/ns-language-classifier/ngram.bin
+/apps/ns-language-classifier-playground/public/ns-language-classifier/
 .DS_Store

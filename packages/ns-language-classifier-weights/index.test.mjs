@@ -17,6 +17,9 @@ test("the API and CLI copy the trained model and preserve other public files", a
   assert.equal(model, join(outputDirectory, "ns-language-classifier", "ngram.bin"));
   assert.deepEqual(await readFile(model), original);
 
+  const notice = new URL("../../training-data/CREDITS.txt", import.meta.url);
+  assert.deepEqual(await readFile(join(outputDirectory, "ns-language-classifier", "CREDITS.txt")), await readFile(notice));
+
   const other = join(outputDirectory, "ns-language-classifier", "keep.txt");
   await writeFile(other, "keep");
   await writeFile(model, "stale");
