@@ -38,8 +38,11 @@ test("bad weights fail without replacing an existing classifier", async () => {
 });
 
 test("WASM and the Rust CLI agree on every evaluation message", async () => {
-  const cases = new URL("../../../apps/ns_language_classifier_eval/cases.json", import.meta.url);
-  const messages = Object.values(JSON.parse(await readFile(cases, "utf8"))).flat();
+  const messages = [];
+  for (const file of ["cases.json", "holdout.json"]) {
+    const cases = new URL(`../../../apps/ns_language_classifier_eval/${file}`, import.meta.url);
+    messages.push(...Object.values(JSON.parse(await readFile(cases, "utf8"))).flat());
+  }
   const output = execFileSync("cargo", ["run", "--locked", "--quiet", "-p", "ns_language_classifier"], {
     input: messages.join("\n") + "\n",
     encoding: "utf8",

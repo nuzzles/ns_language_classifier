@@ -113,6 +113,7 @@ Download time runs from the first response byte to the last. Initializing
 the weights copies them into WASM memory and validates the archive.
 The file sizes table compares the response body before decompression with
 the uncompressed file and a Brotli quality 11 measurement made at build time.
+See the [compression experiments](compression.md) for reproducible size measurements.
 The server controls HTTP compression. For cross-origin assets, set
 `Timing-Allow-Origin` to let the browser expose network timings.
 

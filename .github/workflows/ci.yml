@@ -51,6 +51,7 @@ jobs:
       - name: Test the release package
         run: |
           pnpm check
+          node scripts/compression.mjs
           cp packages/ns-language-classifier/dist/classifier_bg.wasm "$RUNNER_TEMP/checked.wasm"
       - run: pnpm build:playground
       - name: Verify release WASM and weights
