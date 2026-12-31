@@ -1,6 +1,7 @@
 import type { Classifier } from "ns-language-classifier";
 import { useRef, useState } from "react";
 import { Trigrams, WordVotes } from "./Evidence";
+import { displayName } from "./displayName";
 import { ms } from "./time";
 
 const examples = [
@@ -17,14 +18,6 @@ const explanations: Record<string, string> = {
   ambiguous: "There’s too little distinctive text. Try adding a few words.",
   mixed: "Different words point to different languages.",
 };
-
-function displayName(label: string) {
-  if (label === "possible_transliteration") return "Possible transliterated Persian";
-  if (label === "mixed") return "Mixed languages";
-  if (label === "unsupported") return "Unsupported language";
-  if (label === "non_linguistic") return "Non-linguistic";
-  return label[0].toUpperCase() + label.slice(1);
-}
 
 function analyze(model: Classifier, message: string) {
   const text = message.trim();

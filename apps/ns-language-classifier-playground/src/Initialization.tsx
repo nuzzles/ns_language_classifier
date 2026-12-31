@@ -18,14 +18,49 @@ export function Initialization({ timings }: { timings: LoadTimings }) {
     { label: "Instantiate WASM", duration: instantiateMs, end: wasmMs, reused: wasmReused },
     { label: "Initialize weights", duration: initializeMs, end: totalMs },
   ];
+  // All lanes share the same origin. Streaming compilation can start before the last byte arrives.
   const percent = (time: number) => totalMs ? `${100 * time / totalMs}%` : "0%";
 
   return (
     <section id="startup" aria-labelledby="initialization">
-      <div className="line">
-        <h2 id="initialization">Initialization</h2>
-        <strong>{ms(totalMs)} wall clock</strong>
+      <h2 id="initialization">Initialization</h2>
+      <div className="legend">
+        <span className="wait">Waiting for first byte</span>
+        <span className="transfer">Transfer</span>
+        <span className="work">Processing</span>
       </div>
+      <dl>
+        {files.map(({ name, network, reused }) => (
+          <div key={name}>
+            <dt>{name} request</dt>
+            <dd className="track" aria-hidden="true">
+              {network && (
+                <>
+                  <span className="wait" style={{ marginLeft: percent(network.startMs), width: percent(network.firstByteMs) }} />
+                  <span className="transfer" style={{ width: percent(network.transferMs) }} />
+                </>
+              )}
+            </dd>
+            <dd>{network ? ms(network.firstByteMs + network.transferMs) : reused ? "Reused" : "—"}</dd>
+          </div>
+        ))}
+        {steps.map(({ label, duration, end, reused }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className="track" aria-hidden="true">
+              <span className="work" style={{ marginLeft: percent(end - duration), width: percent(duration) }} />
+            </dd>
+            <dd>{reused ? "Reused" : ms(duration)}</dd>
+          </div>
+        ))}
+        <div className="total">
+          <dt>Wall clock</dt>
+          <dd className="track" aria-hidden="true" />
+          <dd>{ms(totalMs)}</dd>
+        </div>
+      </dl>
+      <p>All rows share one timeline. Both files load in parallel, and WASM can compile during transfer.</p>
+      <h2>Downloads</h2>
       <table aria-label="File downloads">
         <thead>
           <tr>
@@ -48,18 +83,7 @@ export function Initialization({ timings }: { timings: LoadTimings }) {
           ))}
         </tbody>
       </table>
-      <dl>
-        {steps.map(({ label, duration, end, reused }) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className="track" aria-hidden="true">
-              <div style={{ marginLeft: percent(end - duration), width: percent(duration) }} />
-            </dd>
-            <dd>{reused ? "Reused" : ms(duration)}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>WASM can compile during download. Sizes are uncompressed.</p>
+      <p>Size is uncompressed. Transfer speed uses bytes received before decompression.</p>
     </section>
   );
 }

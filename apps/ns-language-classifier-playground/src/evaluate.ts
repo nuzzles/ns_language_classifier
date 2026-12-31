@@ -1,0 +1,42 @@
+import type { Classifier } from "ns-language-classifier";
+import cases from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
+
+export function evaluate(model: Pick<Classifier, "predict" | "languages">) {
+  const results = Object.entries(cases).flatMap(([expected, messages]) =>
+    messages.map(text => ({
+      expected,
+      predicted: model.predict(text).label,
+      length: Array.from(text).length,
+    })),
+  );
+
+  const hits = results.filter(r => r.expected === r.predicted);
+  const labels = Object.keys(cases).map(label => {
+    const correct = hits.filter(r => r.expected === label).length;
+    const expected = results.filter(r => r.expected === label).length;
+    const predicted = results.filter(r => r.predicted === label).length;
+    return {
+      label, correct, expected,
+      precision: predicted ? correct / predicted : 0,
+      recall: expected ? correct / expected : 0,
+      f1: correct ? 2 * correct / (expected + predicted) : 0,
+    };
+  });
+
+  // Match the Rust evaluator's character ranges, including spaces and emoji.
+  const ranges = [
+    { name: "0–4", min: 0, max: 4 },
+    { name: "5–12", min: 5, max: 12 },
+    { name: "13+", min: 13, max: Infinity },
+  ];
+  const lengths = ranges.map(({ name, min, max }) => {
+    const group = results.filter(r => r.length >= min && r.length <= max);
+    return { name, correct: group.filter(r => r.expected === r.predicted).length, total: group.length };
+  });
+  const single = results.filter(r => model.languages.includes(r.expected));
+  const wrongLanguage = single.filter(r => r.predicted !== r.expected && model.languages.includes(r.predicted));
+  return {
+    correct: hits.length, total: results.length, labels, lengths,
+    wrongLanguage: wrongLanguage.length, singleLanguage: single.length,
+  };
+}
