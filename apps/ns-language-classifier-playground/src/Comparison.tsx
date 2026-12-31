@@ -1,15 +1,15 @@
 import { useMemo } from "react";
 import { warmAverage } from "./evaluate";
 import { compressed, Initialization } from "./Initialization";
-import { Chart, Legend, ReportHeader, type ReportProps } from "./Report";
+import { Chart, ReportHeader, type ReportProps } from "./Report";
 import { ms } from "./time";
 
 const bytes = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + " MB" : Math.round(n / 1000) + " kB";
 
 export function Comparison({ entries, dataset, setDataset }: ReportProps) {
-  const results = useMemo(() => entries.flatMap(({ id, model }) =>
-    model ? [{ id, timings: model.timings, time: warmAverage(model, dataset) }] : []
-  ), [entries, dataset]);
+  const results = useMemo(() => entries.map(({ id, model }) => ({
+    id, timings: model.timings, time: warmAverage(model, dataset),
+  })), [entries, dataset]);
 
   const chart = {
     results,
@@ -19,18 +19,15 @@ export function Comparison({ entries, dataset, setDataset }: ReportProps) {
 
   return (
     <>
-      <ReportHeader title="Performance comparison" dataset={dataset} setDataset={setDataset}>
-        Shorter bars are better. Each chart has its own scale. Both fastText modes share a download.
-      </ReportHeader>
-      <Legend>Open a row for the startup timeline and file breakdown.</Legend>
+      <ReportHeader dataset={dataset} setDataset={setDataset} />
       <div className="charts">
-        <Chart {...chart} title="Time per message" note="Average of ten warm passes over the selected set."
+        <Chart {...chart} title="Time per message" note="Mean of 10 warm passes"
           value={r => r.time} format={n => n.toFixed(1) + " µs"} />
-        <Chart {...chart} title="Startup" note="Wall time from first request until ready, including overlap."
+        <Chart {...chart} title="Startup" note="First request to ready · fastText shares one download"
           value={r => r.timings.totalMs} format={ms} />
-        <Chart {...chart} title="Compressed size" note="WASM and weights with Brotli at build time."
+        <Chart {...chart} title="Compressed size" note="WASM + weights · Brotli"
           value={({ id }) => compressed(id).wasm + compressed(id).weights} format={bytes} />
-        <Chart {...chart} title="Uncompressed size" note="WASM and weights after decompression."
+        <Chart {...chart} title="Uncompressed size" note="WASM + weights · raw"
           value={({ timings }) => timings.wasmBytes + timings.weightsBytes} format={bytes} />
       </div>
     </>

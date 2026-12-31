@@ -2,14 +2,22 @@ import { useMemo, type CSSProperties } from "react";
 import { groups, names, origin, type Id } from "./detectors";
 import { displayName } from "./displayName";
 import { evaluate } from "./evaluate";
-import { Chart, Legend, ReportHeader, type ReportProps } from "./Report";
+import { Chart, ReportHeader, type ReportProps } from "./Report";
 
 type Result = { id: Id; stats: ReturnType<typeof evaluate> };
 
+// Use the same absolute scale for both datasets and all per-label metrics.
+function grade(score: number) {
+  const low = score < 0.5 ? "var(--poor)" : "var(--fair)";
+  const high = score < 0.5 ? "var(--fair)" : "var(--good)";
+  const weight = score < 0.5 ? score * 2 : (score - 0.5) * 2;
+  return { color: `color-mix(in oklab, ${low}, ${high} ${weight * 100}%)` };
+}
+
 export function Evaluation({ entries, dataset, setDataset }: ReportProps) {
-  const results = useMemo(() => entries.flatMap(({ id, model }) =>
-    model ? [{ id, stats: evaluate(model, dataset) }] : []
-  ), [entries, dataset]);
+  const results = useMemo(() => entries.map(({ id, model }) => ({
+    id, stats: evaluate(model, dataset),
+  })), [entries, dataset]);
   const labels = results[0].stats.labels;
   const chart = {
     results,
@@ -19,23 +27,22 @@ export function Evaluation({ entries, dataset, setDataset }: ReportProps) {
 
   return (
     <>
-      <ReportHeader title="Chat evaluation" dataset={dataset} setDataset={setDataset}>
-        {dataset === "holdout"
-          ? "Synthetic messages kept separate from training and tuning. Real chats may differ."
-          : "Development messages used to tune the shared Netspeak chat rules."}
-      </ReportHeader>
-      <Legend>Open a row for mistakes, precision, recall and F1.</Legend>
+      <ReportHeader dataset={dataset} setDataset={setDataset} />
       <div className="charts">
-        <Chart {...chart} title="Correct chat labels" note="Higher is better across all ten labels."
+        <Chart {...chart} title="Correct chat labels" note="Accuracy across all 10 labels"
           value={({ stats }) => stats.correct / stats.total} limit={1}
-          format={(v, { stats }) => <>{stats.correct}/{stats.total} · {(100 * v).toFixed(1)}%</>} />
-        <Chart {...chart} title="Wrong language hints" note="Incorrect English, French or Persian hints out of all hints."
+          format={(v, { stats }) => <>{stats.correct}/{stats.total} · <span style={grade(v)}>{(100 * v).toFixed(1)}%</span></>} />
+        <Chart {...chart} title="Wrong language hints" note="Incorrect hints out of all language hints"
           value={({ stats }) => stats.wrongHints}
           format={(v, { stats }) => v + " of " + stats.offered} />
       </div>
-      <section className="panel mt-5 p-4 sm:p-6">
-        <h2>Correct by label</h2>
-        <p className="note mt-1 mb-3">Brighter cells mean more correct answers.</p>
+      <section className="panel mt-3 p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2>Correct by label</h2>
+          <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            0% <span className="grade-scale" /> 100%
+          </div>
+        </div>
         <div style={{ "--models": results.length } as CSSProperties}>
           <table className="heatmap" aria-label="Correct by label">
             <thead>
@@ -62,8 +69,7 @@ export function Evaluation({ entries, dataset, setDataset }: ReportProps) {
                   {results.map(({ id, stats }) => {
                     const { correct, expected, recall } = stats.labels[i];
                     return (
-                      <td key={id} style={{ backgroundColor: `rgba(98, 210, 183, ${recall ** 2})`,
-                        color: recall >= 0.72 ? "#081f1b" : "inherit" }}>
+                      <td key={id} style={grade(recall)}>
                         {correct}/{expected}
                       </td>
                     );
@@ -110,9 +116,9 @@ function Details({ stats }: Result) {
             <tr key={row.label}>
               <th scope="row">{displayName(row.label)}</th>
               <td>{row.correct}/{row.expected}</td>
-              <td>{row.precision.toFixed(3)}</td>
-              <td>{row.recall.toFixed(3)}</td>
-              <td>{row.f1.toFixed(3)}</td>
+              <td style={grade(row.precision)}>{row.precision.toFixed(3)}</td>
+              <td style={grade(row.recall)}>{row.recall.toFixed(3)}</td>
+              <td style={grade(row.f1)}>{row.f1.toFixed(3)}</td>
             </tr>
           ))}
         </tbody>

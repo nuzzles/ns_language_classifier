@@ -49,6 +49,7 @@ async function load(id: Id): Promise<Detector> {
   return { timings: model.timings, predict: text => model.predictChat(text, id === "restricted") };
 }
 
+export type ReadyEntry = { id: Id; model: Detector };
 export type Entry = { id: Id; model?: Detector; error?: string };
 
 export function useDetectors() {
