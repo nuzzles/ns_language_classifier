@@ -15,7 +15,7 @@ pub enum Language {
 pub const LANGUAGES: [Language; 3] = [Language::English, Language::French, Language::Persian];
 
 impl Language {
-    /// Each language has a small chat vocabulary. English and French also
+    /// Each language has a small chat vocabulary. All three also
     /// have a list of common words extracted by scripts/vocabulary.py.
     pub fn training_data(self) -> &'static str {
         match self {
@@ -29,7 +29,11 @@ impl Language {
                 "\n",
                 include_str!("../../../training-data/chat_fr.txt")
             ),
-            Self::Persian => include_str!("../../../training-data/chat_fa.txt"),
+            Self::Persian => concat!(
+                include_str!("../../../training-data/pes.txt"),
+                "\n",
+                include_str!("../../../training-data/chat_fa.txt")
+            ),
         }
     }
 }

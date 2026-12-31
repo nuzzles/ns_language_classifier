@@ -121,6 +121,7 @@ export function Initialization({ timings }: { timings: LoadTimings }) {
         </tfoot>
       </table>
       <p>Response shows the body size before decompression, even for cached files. Brotli shows the compressed size measured at build time using quality 11.</p>
+      <p><a href={`${import.meta.env.BASE_URL}ns-language-classifier/CREDITS.txt`}>Persian vocabulary credits · Tatoeba (CC BY 2.0 FR)</a></p>
     </section>
   );
 }

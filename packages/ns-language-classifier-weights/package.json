@@ -11,9 +11,9 @@
     ".": "./index.mjs",
     "./ngram.bin": "./dist/ngram.bin"
   },
-  "files": ["cli.mjs", "index.mjs", "dist/ngram.bin"],
+  "files": ["cli.mjs", "index.mjs", "dist/ngram.bin", "dist/CREDITS.txt"],
   "scripts": {
-    "build": "mkdir -p dist && cp ../../crates/ns_language_classifier_n_gram/ngram.bin dist/",
+    "build": "mkdir -p dist && cp ../../crates/ns_language_classifier_n_gram/ngram.bin ../../training-data/CREDITS.txt dist/",
     "test": "node --test"
   }
 }
