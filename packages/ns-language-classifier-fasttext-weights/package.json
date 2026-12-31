@@ -1,0 +1,15 @@
+{
+  "name": "ns-language-classifier-fasttext-weights",
+  "version": "0.1.0",
+  "private": true,
+  "license": "CC-BY-SA-3.0",
+  "type": "module",
+  "exports": {
+    "./lid.176.ftz": "./dist/lid.176.ftz",
+    "./CREDITS.txt": "./CREDITS.txt"
+  },
+  "files": [
+    "dist",
+    "CREDITS.txt"
+  ]
+}

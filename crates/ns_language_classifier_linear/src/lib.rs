@@ -70,3 +70,26 @@ impl LinearModel {
         Some(LANGUAGES[best])
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+mod browser {
+    use super::*;
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen]
+    pub struct Detector(LinearModel);
+
+    #[wasm_bindgen]
+    impl Detector {
+        #[wasm_bindgen(constructor)]
+        pub fn new(bytes: &[u8]) -> Result<Detector, JsError> {
+            LinearModel::decode(bytes)
+                .map(Detector)
+                .map_err(JsError::new)
+        }
+
+        pub fn predict(&self, text: &str) -> Option<String> {
+            self.0.predict(text).map(|lang| lang.code().into())
+        }
+    }
+}

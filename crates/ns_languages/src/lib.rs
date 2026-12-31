@@ -48,3 +48,13 @@ pub const SHORTHAND: &[&str] = &[
 pub const NEUTRAL: &[&str] = &[
     "ok", "okay", "k", "cool", "super", "ah", "haha", "hmm", "tom", "mary", "paris",
 ];
+
+impl Language {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::French => "fr",
+            Self::Persian => "fa",
+        }
+    }
+}
