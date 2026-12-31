@@ -28,10 +28,14 @@ the word lists in `crates/ns_languages/data`, regenerate them with the trainer.
 cargo run --locked -p ns_language_classifier_ngram_train
 ```
 
-The trainer counts sequences of two to four characters in each language and
-writes sorted tables to `crates/ns_language_classifier_n_gram/weights.rs`.
-For example, a trigram that occurs in more French words gives French a larger
-share of its vote. Commit the updated weights with the vocabulary change.
+The trainer counts sequences of two to four characters in each language.
+For example, if `bon` occurs twice as often in French as in English and never
+in Persian, French gets two thirds of that trigram's score.
+
+The trainer saves the vocabulary and counts in
+`crates/ns_language_classifier_n_gram/ngram.bin`. Commit it with the word lists.
+Rust embeds the file with `include_bytes!`. On first use, `rkyv` validates the
+tables so the classifier can search them directly in memory.
 
 ### Browser demo
 
