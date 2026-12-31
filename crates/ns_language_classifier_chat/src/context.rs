@@ -161,10 +161,10 @@ impl Context {
         let own = score(winner);
         let mut rival = 0;
         let mut conflicting_pair = false;
-        for i in 0..LANGUAGES.len() {
+        for (i, &pairs) in self.pairs.iter().enumerate() {
             if i != winner {
                 rival = rival.max(score(i));
-                conflicting_pair |= self.pairs[i] > 0;
+                conflicting_pair |= pairs > 0;
             }
         }
         let mixed = conflicting_pair || rival * 4 > own;
