@@ -34,15 +34,14 @@ in Persian, French gets two thirds of that trigram's score.
 
 The trainer saves the vocabulary and counts in
 `crates/ns_language_classifier_n_gram/ngram.bin`. Commit it with the word lists.
-Rust embeds the file with `include_bytes!`. On first use, `rkyv` validates the
-tables so the classifier can search them directly in memory.
+The CLI and evaluator embed it with `include_bytes!`. The browser downloads it
+separately. Both use `rkyv` to validate the tables once and search them in memory.
 
 ### Browser playground
 
-The React playground in `apps/ns-language-classifier-playground` uses the local npm package
-`@nuzzles/ns-language-classifier-wasm`. The packaging script in `scripts/package.rs`
-runs the trainer, then builds the classifier library with `wasm-pack`.
-Messages stay in your browser.
+The playground uses the local `ns-language-classifier` npm package.
+`scripts/package-classifier.sh` runs the trainer, builds the WASM library with
+`wasm-pack` and puts the weights beside it. Messages stay in your browser.
 
 With Node.js 22.22+ and pnpm installed, run these commands from the repository root.
 
@@ -54,11 +53,36 @@ pnpm dev:playground
 ```
 
 Open [the playground](http://127.0.0.1:8137/). Vite reloads React edits automatically.
-Run `pnpm build:wasm` after changing Rust or the training data.
+The playground uses release WASM for timing. Run `pnpm build:wasm --release`
+after editing Rust, the package or the training data.
 
 - `pnpm check` checks TypeScript and compares WASM predictions with the Rust CLI.
 - `pnpm build:playground` builds the production site.
 - `pnpm pack:wasm` creates a release npm tarball in the repository root.
+
+### Using the package
+
+```tsx
+import { useLanguageClassifier } from "ns-language-classifier";
+
+function LanguageHint({ text }: { text: string }) {
+  const state = useLanguageClassifier();
+  if (state.status === "loading") return null;
+  if (state.status === "error") return <button onClick={state.retry}>Retry</button>;
+  return <span>{state.classifier.predict(text).label}</span>;
+}
+```
+
+Outside React, import `loadClassifier` from `ns-language-classifier/loader`.
+Both APIs accept optional `wasmUrl` and `weightsUrl` overrides. By default
+they load `classifier_bg.wasm` and `ngram.bin` from the package in parallel.
+Serve WASM as `application/wasm` for streaming compilation. Use one WASM URL
+per page and a new weights URL when the vocabulary changes.
+
+`classifier.timings.totalMs` measures elapsed time from starting the requests
+to a usable model. WASM loading and compilation overlap the weights download.
+Initialization copies the weights into WASM memory and validates them.
+The playground times each prediction separately.
 
 ## Contributing
 
