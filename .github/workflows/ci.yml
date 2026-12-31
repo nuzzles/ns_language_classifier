@@ -23,9 +23,9 @@ jobs:
           persist-credentials: false
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      - run: cargo clippy --workspace --locked --all-targets --features ns_language_classifier_eval/references -- -D warnings
       # The trainer tests compare the checked-in archive with a fresh in-memory build.
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --features ns_language_classifier_eval/references
       - run: cargo build --workspace --locked
       - run: cargo run --locked --release -p ns_language_classifier_eval
       - run: cargo run --locked -p ns_language_classifier_linear_train

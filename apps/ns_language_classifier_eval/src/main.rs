@@ -4,6 +4,8 @@
 
 mod cli;
 mod compare;
+#[cfg(feature = "references")]
+mod references;
 
 use clap::Parser;
 use ns_language_classifier_n_gram::{Label, MODEL};

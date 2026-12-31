@@ -144,3 +144,5 @@ uses only single-language messages. Each model receives the same raw strings.
 A tie, abstention or other label counts as a miss. The linear classifier has no
 mixed, unsupported or shorthand rules, so these scores alone cannot tell us
 whether it would be a good chat hint. Timings exclude training and loading.
+
+See the [detector comparison](comparison.md) for Lingua and fastText results.
