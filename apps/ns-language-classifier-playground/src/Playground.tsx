@@ -43,9 +43,12 @@ export function Playground() {
     <Tabs value={active} onValueChange={navigate} className="gap-0">
       <header className="border-b bg-card/60">
         <div className="shell navbar">
-          <span className="shrink-0 justify-self-start rounded-md border border-primary/20 bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-            Toy<span className="max-[610px]:sr-only"> classifier</span>
-          </span>
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <span className="font-semibold tracking-tight">Netspeak</span>
+            <span className="rounded-md border border-primary/20 bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+              Toy classifier
+            </span>
+          </div>
           <TabsList aria-label="Classifier views" variant="line">
             <TabsTrigger value="playground"><SquareTerminal />Playground</TabsTrigger>
             <TabsTrigger value="comparison"><ChartNoAxesColumn />Comparison</TabsTrigger>
