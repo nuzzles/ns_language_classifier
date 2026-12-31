@@ -63,3 +63,17 @@ test("the independent set has unique messages and no development examples", asyn
   assert.equal(stats.correct, 32);
   assert.equal(stats.total, 152);
 });
+
+test("every detector is scored against the same subset, including abstentions and out-of-set guesses", () => {
+  for (const dataset of ["development", "holdout"]) {
+    const count = dataset === "holdout" ? 96 : cases.english.length + cases.french.length + cases.persian.length;
+    const stats = evaluate({ predict: () => ({ label: "Spanish" }) }, dataset, true);
+    assert.equal(stats.total, count);
+    assert.equal(stats.other, count);
+    assert.equal(stats.correct, 0);
+    assert.equal(stats.labels.length, 3);
+    const unknown = evaluate({ predict: () => ({ label: "unknown" }) }, dataset, true);
+    assert.equal(unknown.abstained, count);
+    assert.equal(unknown.correct, 0);
+  }
+});

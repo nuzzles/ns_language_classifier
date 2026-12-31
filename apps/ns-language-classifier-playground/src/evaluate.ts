@@ -1,12 +1,15 @@
-import type { Classifier } from "ns-language-classifier";
 import development from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
 import holdout from "../../ns_language_classifier_eval/holdout.json" with { type: "json" };
 
 const datasets = { development, holdout };
 export type Dataset = keyof typeof datasets;
 
-export function evaluate(model: Pick<Classifier, "predict" | "languages">, dataset: Dataset = "development") {
-  const cases = datasets[dataset];
+type Predictor = { predict(text: string): { label: string } };
+const languages = ["english", "french", "persian"];
+
+export function evaluate(model: Predictor, dataset: Dataset = "development", singleOnly = false) {
+  const cases = Object.fromEntries(Object.entries(datasets[dataset])
+    .filter(([label]) => !singleOnly || languages.includes(label)));
   const results = Object.entries(cases).flatMap(([expected, messages]) =>
     messages.map(text => ({
       expected,
@@ -38,9 +41,9 @@ export function evaluate(model: Pick<Classifier, "predict" | "languages">, datas
     const group = results.filter(r => r.length >= min && r.length <= max);
     return { name, correct: group.filter(r => r.expected === r.predicted).length, total: group.length };
   });
-  const single = results.filter(r => model.languages.includes(r.expected));
+  const single = results.filter(r => languages.includes(r.expected));
   const misses = single.filter(r => r.predicted !== r.expected);
-  const wrongLanguage = misses.filter(r => model.languages.includes(r.predicted)).length;
+  const wrongLanguage = misses.filter(r => languages.includes(r.predicted)).length;
   const singleAsMixed = misses.filter(r => r.predicted === "mixed").length;
   const abstained = misses.filter(r => r.predicted === "unknown" || r.predicted === "ambiguous").length;
   const mixed = results.filter(r => r.predicted === "mixed");
@@ -50,4 +53,18 @@ export function evaluate(model: Pick<Classifier, "predict" | "languages">, datas
     other: misses.length - wrongLanguage - singleAsMixed - abstained,
     falseMixed: mixed.filter(r => r.expected !== "mixed").length, predictedMixed: mixed.length,
   };
+}
+
+
+// A single prediction is often shorter than the browser's clock resolution.
+// Measure complete passes over the shared subset after the scoring pass.
+export function warmAverage(model: Predictor, dataset: Dataset) {
+  const texts = Object.entries(datasets[dataset])
+    .filter(([label]) => languages.includes(label)).flatMap(([, messages]) => messages);
+  const passes = 10;
+  const start = performance.now();
+  for (let pass = 0; pass < passes; pass++) {
+    for (const text of texts) model.predict(text);
+  }
+  return 1000 * (performance.now() - start) / (passes * texts.length);
 }
