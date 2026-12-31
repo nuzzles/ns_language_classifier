@@ -9,7 +9,6 @@ publish.workspace = true
 ns_language_classifier_n_gram.workspace = true
 serde_json.workspace = true
 ns_language_classifier_linear.workspace = true
-ns_languages.workspace = true
 clap.workspace = true
 
 ns_language_classifier_lingua = { path = "../../crates/ns_language_classifier_lingua", optional = true }

@@ -7,12 +7,11 @@ export type Dataset = keyof typeof datasets;
 type Predictor = { predict(text: string): { label: string } };
 const languages = ["english", "french", "persian"];
 
-export function evaluate(model: Predictor, dataset: Dataset = "development", singleOnly = false) {
-  const cases = Object.fromEntries(Object.entries(datasets[dataset])
-    .filter(([label]) => !singleOnly || languages.includes(label)));
+export function evaluate(model: Predictor, dataset: Dataset = "development") {
+  const cases = datasets[dataset];
   const results = Object.entries(cases).flatMap(([expected, messages]) =>
     messages.map(text => ({
-      expected,
+      text, expected,
       predicted: model.predict(text).label,
       length: Array.from(text).length,
     })),
@@ -41,6 +40,8 @@ export function evaluate(model: Predictor, dataset: Dataset = "development", sin
     const group = results.filter(r => r.length >= min && r.length <= max);
     return { name, correct: group.filter(r => r.expected === r.predicted).length, total: group.length };
   });
+  const hints = results.filter(r => languages.includes(r.predicted));
+  const mistakes = results.filter(r => r.expected !== r.predicted);
   const single = results.filter(r => languages.includes(r.expected));
   const misses = single.filter(r => r.predicted !== r.expected);
   const wrongLanguage = misses.filter(r => languages.includes(r.predicted)).length;
@@ -48,7 +49,8 @@ export function evaluate(model: Predictor, dataset: Dataset = "development", sin
   const abstained = misses.filter(r => r.predicted === "unknown" || r.predicted === "ambiguous").length;
   const mixed = results.filter(r => r.predicted === "mixed");
   return {
-    correct: hits.length, total: results.length, labels, lengths,
+    correct: hits.length, total: results.length, labels, lengths, mistakes,
+    offered: hints.length, wrongHints: hints.filter(r => r.expected !== r.predicted).length,
     singleLanguage: single.length, wrongLanguage, singleAsMixed, abstained,
     other: misses.length - wrongLanguage - singleAsMixed - abstained,
     falseMixed: mixed.filter(r => r.expected !== "mixed").length, predictedMixed: mixed.length,
@@ -57,10 +59,9 @@ export function evaluate(model: Predictor, dataset: Dataset = "development", sin
 
 
 // A single prediction is often shorter than the browser's clock resolution.
-// Measure complete passes over the shared subset after the scoring pass.
+// Measure complete passes over the whole dataset after the scoring pass.
 export function warmAverage(model: Predictor, dataset: Dataset) {
-  const texts = Object.entries(datasets[dataset])
-    .filter(([label]) => languages.includes(label)).flatMap(([, messages]) => messages);
+  const texts = Object.values(datasets[dataset]).flat();
   const passes = 10;
   const start = performance.now();
   for (let pass = 0; pass < passes; pass++) {

@@ -1,14 +1,12 @@
-//! Compare the task shared by all detectors, independent of chat-only labels.
+//! Score every chat label, including cases where offering a language would be wrong.
 use crate::cli::Args;
 use ns_language_classifier_linear::LinearModel;
-use ns_language_classifier_n_gram::{Label, MODEL};
-use ns_languages::{LANGUAGES, Language};
+use ns_language_classifier_n_gram::{Label, MODEL, Prediction};
 use std::{collections::BTreeMap, hint::black_box, time::Instant};
 
-pub fn compare(
-    args: &Args,
-    cases: &BTreeMap<Label, Vec<String>>,
-) -> Result<(), Box<dyn std::error::Error>> {
+pub type Cases = BTreeMap<Label, Vec<String>>;
+
+pub fn compare(args: &Args, cases: &Cases) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(feature = "references")]
     let references = args.references.as_deref();
     #[cfg(not(feature = "references"))]
@@ -16,66 +14,50 @@ pub fn compare(
     if args.linear.is_none() && references.is_none() {
         return Ok(());
     }
-    let mut messages = Vec::new();
-    for lang in LANGUAGES {
-        if let Some(texts) = cases.get(&Label::Language(lang)) {
-            messages.extend(texts.iter().map(|text| (lang, text.as_str())));
-        }
-    }
-    if messages.is_empty() {
-        return Err("comparison requires single-language examples".into());
-    }
-    println!("\nSingle-language comparison (correct / expected)");
-    println!(
-        "{:<16} {:>8} {:>8} {:>8} {:>9} {:>10} {:>10}",
-        "Model", "English", "French", "Persian", "Total", "Warm p50", "Warm p95"
-    );
-    report("Counts", &messages, |text| {
-        match MODEL.predict(text).label {
-            Label::Language(lang) => Some(lang),
-            _ => None,
-        }
-    });
+    println!("\nNetspeak chat comparison · all labels");
+    report("N-gram", cases, |text| MODEL.predict(text));
     if let Some(path) = &args.linear {
         let linear = LinearModel::decode(&std::fs::read(path)?)?;
-        report("Burn linear", &messages, |text| linear.predict(text));
+        report("Burn linear", cases, |text| linear.predict_chat(text));
     }
     #[cfg(feature = "references")]
     if let Some(path) = references {
-        crate::references::compare(path, &messages)?;
+        crate::references::compare(path, cases)?;
     }
     Ok(())
 }
 
-pub(super) fn report(
-    name: &str,
-    messages: &[(Language, &str)],
-    predict: impl Fn(&str) -> Option<Language>,
-) {
-    let mut hits = [0; LANGUAGES.len()];
-    let mut totals = [0; LANGUAGES.len()];
-    // Score and warm up once, before measuring steady-state latency.
-    for &(expected, text) in messages {
-        let i = LANGUAGES.iter().position(|&l| l == expected).unwrap();
-        totals[i] += 1;
-        hits[i] += usize::from(predict(text) == Some(expected));
+pub(super) fn report(name: &str, cases: &Cases, predict: impl Fn(&str) -> Prediction) {
+    let mut correct = 0;
+    let mut offered = 0;
+    let mut wrong = 0;
+    let mut times = Vec::new();
+    let mut total = 0;
+    println!("\n{name}");
+    for (&expected, texts) in cases {
+        let mut hits = 0;
+        for text in texts {
+            let label = predict(text).label;
+            hits += usize::from(label == expected);
+            if matches!(label, Label::Language(_)) {
+                offered += 1;
+                wrong += usize::from(label != expected);
+            }
+        }
+        println!("  {expected:?} {hits}/{}", texts.len());
+        correct += hits;
+        total += texts.len();
     }
-    let mut times = Vec::with_capacity(20 * messages.len());
     for _ in 0..20 {
-        for &(_, text) in messages {
+        for text in cases.values().flatten() {
             let start = Instant::now();
             black_box(predict(black_box(text)));
             times.push(start.elapsed());
         }
     }
     times.sort_unstable();
-    print!("{name:<16}");
-    for (hit, n) in hits.iter().zip(totals) {
-        print!(" {:>8}", format!("{hit}/{n}"));
-    }
     println!(
-        " {:>9} {:>10.2?} {:>10.2?}",
-        format!("{}/{}", hits.iter().sum::<usize>(), messages.len()),
+        "{name}: {correct}/{total} correct, {wrong} wrong language hints out of {offered} shown, warm p50 {:.2?}, p95 {:.2?}",
         times[times.len() / 2],
         times[times.len() * 95 / 100]
     );

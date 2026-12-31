@@ -5,7 +5,7 @@
   --line: #d9d9e3;
 }
 body { margin: 0; }
-main { max-width: 600px; margin: clamp(20px, 5vh, 48px) auto; padding: 0 14px; }
+main { max-width: 960px; margin: clamp(20px, 5vh, 48px) auto; padding: 0 14px; }
 h1 { margin: 0 0 18px; font-size: clamp(26px, 5vw, 32px); letter-spacing: -.04em; }
 [role=tablist] { display: flex; gap: clamp(14px, 4vw, 26px); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 [role=tab] {
@@ -39,8 +39,6 @@ textarea {
   color: inherit;
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hint { margin: 12px 0; padding: 10px 14px; color: var(--accent); background: #f3f1ff; border-radius: 8px; }
-#time { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
 #reason:empty { display: none; }
 #examples, section { margin-top: 20px; }
 #samples, #grams { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
@@ -104,18 +102,14 @@ tr { border-bottom: 1px solid #efedf8; }
 #startup .total { font-weight: 600; }
 #startup .total .track { background: currentColor; }
 #startup td, #startup dd { white-space: nowrap; }
-#startup p + h2 { margin-top: 26px; }
 
 #evaluation .line { flex-wrap: wrap; }
-#evaluation select { font: inherit; font-weight: 600; color: inherit; padding: 4px; }
-#evaluation strong { color: var(--accent); font-weight: 600; }
-#evaluation dl:not(.outcomes) { display: flex; justify-content: space-between; gap: 8px; }
+.details > div dl:not(.outcomes) { display: flex; justify-content: space-between; gap: 8px; }
 #evaluation .outcomes { display: grid; gap: 4px; margin-top: 8px; }
 #evaluation .outcomes div { display: flex; justify-content: space-between; gap: 8px; }
 #evaluation dt { color: #57586a; }
 #evaluation dd { margin: 0; font-weight: 600; }
 @media (max-width: 480px) {
-  .hint { flex-wrap: wrap; gap: 4px 10px; }
   #startup, #evaluation, thead, .legend { font-size: 12px; }
   .legend { column-gap: 10px; }
   #startup dl { column-gap: 7px; }
@@ -124,9 +118,9 @@ tr { border-bottom: 1px solid #efedf8; }
   #evaluation th:first-child { overflow-wrap: anywhere; }
 }
 
-.models { margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+.models { margin: 10px 0; flex-wrap: wrap; gap: 8px; }
 .models label { display: flex; align-items: center; gap: 10px; }
-.models select, .models button, #evaluation select {
+.models select, #evaluation select {
   background: white;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -135,9 +129,6 @@ tr { border-bottom: 1px solid #efedf8; }
   padding: 8px 12px;
   min-height: 39px;
 }
-.models button { background: var(--accent); color: white; border-color: var(--accent); }
-.models button:hover { background: #432aa3; }
-.models button[aria-pressed=true] { color: var(--accent); background: #f3f1ff; }
 .comparison { margin-top: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .comparison td, .comparison th { padding: 7px 8px; }
 .comparison td:last-child { white-space: nowrap; }
@@ -145,15 +136,74 @@ tr { border-bottom: 1px solid #efedf8; }
 .comparison button:hover { text-decoration: underline; }
 .comparison .selected { background: #f3f1ff; }
 .comparison .selected th { box-shadow: inset 3px 0 var(--accent); }
-.note, .scope { color: #57586a; font-size: 13px; font-weight: 400; }
-.scope { display: flex; align-items: center; gap: 5px; margin: 10px 0; }
-.scope input { accent-color: var(--accent); }
-.detail-heading, .evidence-title { margin-top: 24px; }
-.evidence-title + section { margin-top: 8px; }
 @media (max-width: 480px) {
   .comparison { font-size: 12px; }
   .comparison td, .comparison th { padding: 7px 5px; }
   .comparison button { text-align: left; }
-  .models select, .models button, #evaluation select { padding: 7px; font-size: 13px; }
+  .models select, #evaluation select { padding: 7px; font-size: 13px; }
   .models label { gap: 6px; }
+}
+main:not(:has(#evaluation)) { max-width: 640px; }
+.models span { font-size: 13px; color: #57586a; }
+#evaluation h2 { font-size: 18px; letter-spacing: -.02em; }
+#evaluation h3, #evaluation #initialization, #evaluation #startup h2, figcaption {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0;
+}
+#evaluation #startup p + h2 { margin-top: 20px; }
+.charts, .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.charts { margin: 16px 0 28px; }
+figure { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+#evaluation figure p { margin: 2px 0 10px; }
+.bar-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 95px 1fr auto;
+  width: 100%;
+  border: none;
+  padding: 6px 0;
+  gap: 8px;
+  text-align: left;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.bar-row > span:last-child { min-width: 65px; text-align: right; }
+.accuracy .bar-row > span:last-child { min-width: 117px; }
+.errors .bar-row > span:last-child { min-width: 90px; }
+.bar-row .track { border-radius: 3px; }
+.bar-row .track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.accuracy .track span { background: #117669; }
+.errors .track span { background: #c45132; }
+.bar-row:hover, .bar-row[aria-pressed=true], .heatmap button[aria-pressed=true] { color: var(--accent); font-weight: 650; }
+.heatmap { border-collapse: separate; border-spacing: 3px; margin: 0 0 26px; }
+.heatmap th:not(:first-child), .heatmap td { text-align: center; padding: 5px 0; width: 15%; }
+.heatmap td { border-radius: 4px; background-clip: padding-box; }
+.heatmap button { padding: 0; border: 0; font: inherit; }
+.heatmap button:hover { text-decoration: underline; }
+.detail-models { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 20px; }
+.detail-models button, summary { color: var(--accent); font-weight: 600; cursor: pointer; }
+.detail-models button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.detail-models [aria-pressed=true] { border-color: var(--accent); background: #f3f1ff; }
+.details { border-top: 1px solid var(--line); padding-top: 18px; gap: 32px; }
+.details > * { min-width: 0; }
+.details #startup { margin: 0; }
+details { margin: 10px 0; }
+.mistakes { font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .details { grid-template-columns: 1fr; }
+}
+@media (max-width: 750px) {
+  .charts { grid-template-columns: 1fr; }
+  .heatmap { font-size: 12px; }
+  .heatmap th:first-child { overflow-wrap: anywhere; }
+}
+@media (max-width: 480px) {
+  figure { padding: 12px; }
+  .bar-row { grid-template-columns: 82px 1fr auto; font-size: 12px; gap: 5px; }
+  .accuracy .bar-row > span:last-child { min-width: 105px; }
+  .heatmap { border-spacing: 2px; }
+  .heatmap button { font-size: 11px; overflow-wrap: anywhere; }
+  .heatmap th:not(:first-child), .heatmap td { width: 14%; }
+  .detail-models button { font-size: 12px; }
 }
