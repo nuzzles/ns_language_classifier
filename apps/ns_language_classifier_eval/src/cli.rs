@@ -16,4 +16,9 @@ pub struct Args {
     /// Compare the count model with a Burn-trained coefficient file.
     #[arg(long)]
     pub linear: Option<PathBuf>,
+
+    /// Include three-language Lingua and fastText with a local lid.176.ftz file.
+    #[cfg(feature = "references")]
+    #[arg(long, value_name = "LID_176_FTZ")]
+    pub references: Option<PathBuf>,
 }

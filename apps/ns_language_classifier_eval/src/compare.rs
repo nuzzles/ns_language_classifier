@@ -9,10 +9,13 @@ pub fn compare(
     args: &Args,
     cases: &BTreeMap<Label, Vec<String>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let Some(path) = &args.linear else {
+    #[cfg(feature = "references")]
+    let references = args.references.as_deref();
+    #[cfg(not(feature = "references"))]
+    let references: Option<&std::path::Path> = None;
+    if args.linear.is_none() && references.is_none() {
         return Ok(());
-    };
-    let linear = LinearModel::decode(&std::fs::read(path)?)?;
+    }
     let mut messages = Vec::new();
     for lang in LANGUAGES {
         if let Some(texts) = cases.get(&Label::Language(lang)) {
@@ -33,11 +36,22 @@ pub fn compare(
             _ => None,
         }
     });
-    report("Burn linear", &messages, |text| linear.predict(text));
+    if let Some(path) = &args.linear {
+        let linear = LinearModel::decode(&std::fs::read(path)?)?;
+        report("Burn linear", &messages, |text| linear.predict(text));
+    }
+    #[cfg(feature = "references")]
+    if let Some(path) = references {
+        crate::references::compare(path, &messages)?;
+    }
     Ok(())
 }
 
-fn report(name: &str, messages: &[(Language, &str)], predict: impl Fn(&str) -> Option<Language>) {
+pub(super) fn report(
+    name: &str,
+    messages: &[(Language, &str)],
+    predict: impl Fn(&str) -> Option<Language>,
+) {
     let mut hits = [0; LANGUAGES.len()];
     let mut totals = [0; LANGUAGES.len()];
     // Score and warm up once, before measuring steady-state latency.
