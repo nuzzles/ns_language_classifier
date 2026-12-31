@@ -32,7 +32,9 @@ separately. Both use `rkyv` to validate the tables once and search them in memor
 
 The [playground](https://nuzzles.github.io/ns_language_classifier/) runs all five
 modes on each message in the browser. Try `Je suis very tired` and pick a model
-under the chat box to see how its words voted. The count model also shows
+under the chat box to see how its words voted. The Netspeak group contains
+the count model and Burn linear. The external group contains Lingua and the
+two fastText modes. The count model also shows
 trigram counts. Both fastText modes share one download. Lingua embeds its data
 in roughly 16 MB of uncompressed WASM.
 

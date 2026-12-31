@@ -1,12 +1,12 @@
 import type { Prediction, Trigram } from "ns-language-classifier";
 import { Fragment, useState } from "react";
 
-export function WordVotes({ model, languages, prediction }: { model: string; languages: string[]; prediction: Prediction | null }) {
+export function WordVotes({ languages, prediction }: { languages: string[]; prediction: Prediction | null }) {
   // Words can abstain, so the bars may add up to less than 100%.
   const words = prediction?.words ?? 0;
   return (
     <section>
-      <h2>Word votes · {model}</h2>
+      <h2>Word votes</h2>
       <div id="votes">
         {languages.map((name, i) => {
           const votes = prediction?.votes[i] ?? 0;

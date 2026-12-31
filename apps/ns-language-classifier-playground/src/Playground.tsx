@@ -26,21 +26,28 @@ export function Playground() {
     event.currentTarget.querySelectorAll("button")[next].focus();
   }
 
+  const ready = entries.filter(entry => entry.model).length;
   const props = { entries, selected, onSelect: setSelected };
   return (
     <>
-      <h1>Netspeak chat</h1>
-      <div role="tablist" aria-label="Classifier views" onKeyDown={navigate}>
-        {tabs.map(tab => (
-          <button
-            key={tab} role="tab" id={tab} aria-controls={tab + "-panel"}
-            aria-selected={active === tab} tabIndex={active === tab ? 0 : -1}
-            onClick={() => setActive(tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      <header>
+        <h1>Netspeak Chat</h1>
+        <div role="tablist" aria-label="Classifier views" onKeyDown={navigate}>
+          {tabs.map(tab => (
+            <button
+              key={tab} role="tab" id={tab} aria-controls={tab + "-panel"}
+              aria-selected={active === tab} tabIndex={active === tab ? 0 : -1}
+              onClick={() => setActive(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+        <span className="status" data-ready={ready === ids.length} role="status">
+          {ready}/{ids.length} ready
+        </span>
+        <a href="https://github.com/nuzzles/ns_language_classifier">Source ↗</a>
+      </header>
       {entries.some(entry => entry.error) && (
         <p role="alert">Some models failed to load. <button onClick={retry}>Retry</button></p>
       )}

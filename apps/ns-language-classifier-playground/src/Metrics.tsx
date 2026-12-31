@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { compressed } from "./Initialization";
-import { names, type Detector, type Id, type ViewProps } from "./detectors";
+import { groups, names, origin, type Detector, type Id, type ViewProps } from "./detectors";
 import { displayName } from "./displayName";
 import type { evaluate } from "./evaluate";
 import { ms } from "./time";
@@ -31,7 +31,7 @@ function Chart({ results, selected, onSelect, title, note, value, format, limit,
         const amount = value(row);
         return (
           <button key={row.id} className="bar-row" aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>
-            {names[row.id]}
+            <span data-origin={origin(row.id)} title={origin(row.id)}>{names[row.id]}</span>
             <span className="track" aria-hidden="true">
               <span style={{ width: max ? `${100 * amount / max}%` : 0 }} />
             </span>
@@ -60,16 +60,25 @@ export function Metrics(props: Props) {
           format={(v, { stats }) => `${v} of ${stats.offered} hints`} />
       </div>
       <h2>Correct by label</h2>
-      <p>Darker cells mean more correct answers. Select a model to inspect its mistakes and startup below.</p>
+      <p>Brighter cells mean more correct answers. Select a model to inspect its mistakes and startup below.</p>
       <table className="heatmap" aria-label="Correct by label">
-        <thead><tr>
-          <th>Expected</th>
-          {results.map(({ id }) => (
-            <th key={id} scope="col">
-              <button aria-pressed={selected === id} onClick={() => onSelect(id)}>{names[id]}</button>
-            </th>
-          ))}
-        </tr></thead>
+        <thead>
+          <tr>
+            <th scope="row">Source</th>
+            {Object.keys(groups).map(group => {
+              const count = results.filter(({ id }) => origin(id) === group).length;
+              return count > 0 && <th key={group} data-origin={group} colSpan={count}>{group}</th>;
+            })}
+          </tr>
+          <tr>
+            <th>Expected</th>
+            {results.map(({ id }) => (
+              <th key={id} scope="col">
+                <button aria-pressed={selected === id} onClick={() => onSelect(id)}>{names[id]}</button>
+              </th>
+            ))}
+          </tr>
+        </thead>
         <tbody>
           {labels.map(({ label }, i) => (
             <tr key={label}>
@@ -77,8 +86,8 @@ export function Metrics(props: Props) {
               {results.map(({ id, stats }) => {
                 const { correct, expected, recall } = stats.labels[i];
                 return (
-                  <td key={id} style={{ backgroundColor: `rgba(10, 108, 95, ${recall >= 0.85 ? 0.9 + recall * 0.1 : recall ** 2})`,
-                    color: recall >= 0.85 ? "white" : "inherit" }}>
+                  <td key={id} style={{ backgroundColor: `rgba(79, 220, 181, ${recall ** 2})`,
+                    color: recall >= 0.72 ? "#081f1b" : "inherit" }}>
                     {correct}/{expected}
                   </td>
                 );

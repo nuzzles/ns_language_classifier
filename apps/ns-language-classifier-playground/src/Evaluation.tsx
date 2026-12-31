@@ -3,6 +3,7 @@ import { names, type ViewProps } from "./detectors";
 import { displayName } from "./displayName";
 import { evaluate, warmAverage, type Dataset } from "./evaluate";
 import { Initialization } from "./Initialization";
+import { Origin } from "./ModelRow";
 import { Metrics, type Result } from "./Metrics";
 
 export function Evaluation({ entries, selected, onSelect }: ViewProps) {
@@ -31,7 +32,8 @@ export function Evaluation({ entries, selected, onSelect }: ViewProps) {
       </div>
       <p>{dataset === "holdout"
         ? "152 synthetic messages kept separate from training and tuning. Real chats may differ."
-        : "92 development messages used to tune the chat rules."} Shared rules turn each model’s word votes into chat labels.</p>
+        : "92 development messages used to tune the chat rules."} All models use Netspeak chat rules.</p>
+      <p><Origin id="classifier" /> N-gram and Burn linear · <Origin id="lingua" /> Lingua and fastText</p>
       {pending.length > 0 && <p role="status">Loading {pending.map(r => names[r.id]).join(", ")}…</p>}
       {results.length > 0 && (
         <>
@@ -39,7 +41,7 @@ export function Evaluation({ entries, selected, onSelect }: ViewProps) {
           <h2>Model details</h2>
           <div className="detail-models">
             {results.map(({ id }) => (
-              <button key={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>{names[id]}</button>
+              <button key={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>{names[id]} <Origin id={id} /></button>
             ))}
           </div>
         </>

@@ -1,8 +1,15 @@
 import type { Classifier } from "ns-language-classifier";
 import { useEffect, useMemo, useState } from "react";
 
-export const ids = ["classifier", "linear", "lingua", "fasttext", "restricted"] as const;
+export const groups = {
+  Netspeak: ["classifier", "linear"],
+  External: ["lingua", "fasttext", "restricted"],
+} as const;
+export const ids = [...groups.Netspeak, ...groups.External] as const;
 export type Id = typeof ids[number];
+export function origin(id: Id) {
+  return groups.Netspeak.some(model => model === id) ? "Netspeak" : "External";
+}
 export const names: Record<Id, string> = {
   classifier: "N-gram",
   linear: "Burn linear",
