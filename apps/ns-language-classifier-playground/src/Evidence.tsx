@@ -6,7 +6,7 @@ import { displayName, title } from "./displayName";
 
 const languageNames = languages.map(title);
 const explanations: Record<string, string> = {
-  transliteration: "Several words resemble Persian written with Latin letters.",
+  transliteration: "A distinctive spelling or combination of words matches Persian written in Latin letters. These hints are separate from word votes.",
   unknown_language: "There’s too little evidence to identify the message.",
   unsupported_language: "The script or vocabulary suggests another language.",
   non_linguistic: "No words remain after filtering links, mentions, numbers and symbols.",
@@ -81,7 +81,7 @@ function Trigrams({ grams }: { grams: Trigram[] }) {
   return (
     <section id="evidence">
       <h2>Trigrams</h2>
-      <p className="note">Select three adjacent characters to compare their counts in the training data.</p>
+      <p className="note">Select three adjacent characters to compare their learned weights. Positive values favor a language.</p>
       <div id="grams" role="group" aria-label="Trigrams">
         {grams.map((gram, i) => (
           <button key={i} dir="auto" aria-pressed={i === selected} onClick={() => setSelected(i)}>
@@ -89,8 +89,8 @@ function Trigrams({ grams }: { grams: Trigram[] }) {
           </button>
         ))}
       </div>
-      <p id="counts" aria-live="polite">
-        {languageNames.map((name, i) => `${name} ${grams[selected].counts[i]}`).join("  ·  ")}
+      <p id="weights" aria-live="polite">
+        {languageNames.map((name, i) => `${name} ${grams[selected].weights[i].toFixed(2)}`).join("  ·  ")}
       </p>
     </section>
   );

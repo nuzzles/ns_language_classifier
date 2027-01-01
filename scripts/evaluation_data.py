@@ -15,6 +15,7 @@ DATA = ROOT / "target/chat-sources"
 OUT = ROOT / "target/evaluation"
 APP = ROOT / "apps/ns_language_classifier_eval"
 OASST = "820146830e78634170f5a33d79d0b3e5022a7f169ce054886ad1f16e1d53a764"
+CHAT_SETS = ("cases.json", "holdout.json", "challenge.json", "slang.json", "explicit.json")
 LABELS = {"en": "english", "fr": "french", "fa": "persian"}
 
 
@@ -82,7 +83,7 @@ def commands(seen):
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     seen = set()
-    for filename in ("cases.json", "holdout.json", "challenge.json"):
+    for filename in CHAT_SETS:
         for messages in json.loads((APP / filename).read_text()).values():
             for text in messages:
                 if key(text) in seen:

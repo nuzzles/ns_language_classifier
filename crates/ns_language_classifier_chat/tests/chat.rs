@@ -5,7 +5,7 @@ use ns_languages::{LANGUAGES, Language::*, UNSUPPORTED_WORDS, features::tokens};
 use std::collections::BTreeSet;
 
 fn predict(text: &str, score: impl Fn(&str) -> Vote) -> Prediction {
-    ns_language_classifier_chat::predict(Detector::Ngram, text, score)
+    ns_language_classifier_chat::predict(Detector::Linear, text, score)
 }
 
 fn vote(word: &str) -> Vote {

@@ -6,7 +6,7 @@ use ns_languages::{LANGUAGES, Language};
 const COLUMNS: usize = 11;
 const ROW: usize = 12 + COLUMNS;
 
-/// Companion data in each set of Netspeak weights. Validate the packed rows
+/// Companion data in the Netspeak weights. Validate the packed rows
 /// once, then binary search without allocating strings for every dictionary key.
 pub struct ContextModel {
     grams: Vec<[u8; ROW]>,
@@ -93,7 +93,7 @@ impl ContextModel {
 
 #[derive(Default)]
 pub(crate) struct Context {
-    seen: Vec<String>,
+    pub(super) seen: Vec<String>,
     previous: String,
     pair: String,
     matched: Vec<usize>,
@@ -126,7 +126,7 @@ impl Context {
         }
         self.seen.push(word.to_owned());
         self.foreign_letters |= word.contains(['ة', 'ى', 'ے', 'ں', 'ہ', 'ھ', 'ڈ', 'ڑ', 'ٹ']);
-        // The same boundary markers as the count model, here for trigrams only.
+        // Mark word boundaries just as the linear features do.
         let previous_lead = self.scores[0] - self.scores[1];
         let previous_hits = self.hits;
         let mut key = [0_u8; 12];
@@ -193,6 +193,7 @@ impl Context {
             && 2 * margin >= lead * self.hits
             && (own > 0 || margin >= 3 * self.hits);
         Evidence {
+            supported: own > 0,
             mixed,
             phrase,
             spelling,
@@ -203,6 +204,7 @@ impl Context {
 
 #[derive(Default)]
 pub(crate) struct Evidence {
+    pub supported: bool,
     pub mixed: bool,
     pub phrase: bool,
     pub spelling: bool,

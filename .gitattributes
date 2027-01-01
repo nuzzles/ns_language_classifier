@@ -1,5 +1,5 @@
 training-data/generated/** linguist-generated=true
 training-data/generated/context.bin binary
-crates/ns_language_classifier_n_gram/ngram.bin binary linguist-generated=true
+crates/ns_language_classifier_linear/linear.bin binary linguist-generated=true
 crates/ns_language_classifier_chat/calibration.json linguist-generated=true
 apps/ns_language_classifier_eval/*-counts.json linguist-generated=true

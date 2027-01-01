@@ -636,6 +636,7 @@ jones
 juegos
 jugando
 jugar
+juni
 jupiter
 kabyle
 kam
@@ -650,6 +651,8 @@ kommst
 kon
 korea
 kot
+kun
+kunde
 ladder
 laden
 lag

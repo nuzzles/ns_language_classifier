@@ -17,9 +17,9 @@ pub struct Args {
     #[arg(long)]
     pub counts: Option<PathBuf>,
 
-    /// Compare the count model with a Burn-trained coefficient file.
+    /// Override the embedded Burn model with a local weight file.
     #[arg(long)]
-    pub linear: Option<PathBuf>,
+    pub weights: Option<PathBuf>,
 
     /// Include three-language Lingua and fastText with a local lid.176.ftz file.
     #[cfg(feature = "references")]

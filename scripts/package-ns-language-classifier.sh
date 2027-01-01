@@ -44,17 +44,12 @@ package_model() (
     for file in "$work/dist"/*; do mv "$file" "$pkg/dist/"; done
 )
 
-if "$check"; then
-    cargo test --locked -p ns_language_classifier_ngram_train --test weights committed_weights_match_the_training_data
-else
-    pnpm train
-fi
-package_model apps/ns_language_classifier "" classifier crates/ns_language_classifier_n_gram/ngram.bin
+# CI tests the same frozen model as the CLI. An explicit training run updates it.
+if ! "$check"; then pnpm train; fi
+package_model apps/ns_language_classifier "" classifier crates/ns_language_classifier_linear/linear.bin
 if "$all"; then
     out=${CARGO_TARGET_DIR:-target}
     ./scripts/fetch-fasttext.sh
-    cargo run --locked -p ns_language_classifier_linear_train -- --output "$out/linear.bin"
-    package_model crates/ns_language_classifier_linear -linear linear "$out/linear.bin"
     package_model crates/ns_language_classifier_lingua -lingua lingua
     package_model crates/ns_language_classifier_fasttext -fasttext fasttext "$out/lid.176.ftz"
 fi

@@ -5,8 +5,7 @@ import test from "node:test";
 const asset = path => readFile(new URL(import.meta.resolve(path)));
 
 for (const [suffix, name, wasm, file] of [
-  ["", "NetspeakClassifierNgram", "classifier", "ngram.bin"],
-  ["-linear", "NetspeakClassifierLinear", "linear", "linear.bin"],
+  ["", "NetspeakClassifierLinear", "classifier", "linear.bin"],
   ["-fasttext", "FastTextClassifier", "fasttext", "lid.176.ftz"],
   ["-lingua", "LinguaClassifier", "lingua", null],
 ]) {

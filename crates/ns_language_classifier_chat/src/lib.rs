@@ -1,6 +1,7 @@
 //! Turn word-level evidence into one Netspeak chat hint.
 mod calibration;
 mod context;
+mod finglish;
 pub use context::ContextModel;
 mod models;
 #[cfg(target_arch = "wasm32")]
@@ -37,58 +38,40 @@ static UNSUPPORTED: LazyLock<BTreeSet<String>> =
 /// A closed set of languages can force even keyboard noise into a language.
 /// Let short uncertain words abstain and keep unsupported scripts separate.
 pub fn predict(detector: Detector, text: &str, score: impl Fn(&str) -> Vote) -> Prediction {
-    predict_with_context(detector, text, None, score)
+    predict_with_context(detector, text, None, |_, _| 0.0, score)
 }
 
 pub fn predict_with_context(
     detector: Detector,
     text: &str,
     model: Option<&ContextModel>,
+    message_lead: impl Fn(&[String], usize) -> f32,
     score: impl Fn(&str) -> Vote,
 ) -> Prediction {
-    classify(
-        detector,
-        text,
-        model,
-        |word| ROMANIZED.contains(word),
-        |word| {
-            if CONTRAST_WORDS.binary_search(&word).is_ok() {
-                return Vote::Unsupported;
-            }
-            if UNSUPPORTED.contains(word) {
-                // These occur in both the unsupported list and supported vocabularies.
-                return if matches!(word, "bin" | "tag" | "sera" | "السلام" | "کیف") {
-                    Vote::Neutral
-                } else {
-                    Vote::Unsupported
-                };
-            }
-            if word.len() >= 4 && word.is_ascii() && !word.contains(['a', 'e', 'i', 'o', 'u', 'y'])
-            {
-                return Vote::Unknown;
-            }
-            score(word)
-        },
-    )
-}
-
-/// The count model supplies its own archived dictionaries and word scorer.
-/// Every detector uses the same tokenization, vote accounting and label order.
-pub fn classify(
-    detector: Detector,
-    text: &str,
-    model: Option<&ContextModel>,
-    romanized_word: impl Fn(&str) -> bool,
-    score: impl Fn(&str) -> Vote,
-) -> Prediction {
+    let score_word = |word: &str| {
+        if CONTRAST_WORDS.binary_search(&word).is_ok() {
+            return Vote::Unsupported;
+        }
+        if UNSUPPORTED.contains(word) {
+            // These occur in both the unsupported list and supported vocabularies.
+            return if matches!(word, "bin" | "tag" | "sera" | "السلام" | "کیف") {
+                Vote::Neutral
+            } else {
+                Vote::Unsupported
+            };
+        }
+        if word.len() >= 4 && word.is_ascii() && !word.contains(['a', 'e', 'i', 'o', 'u', 'y']) {
+            return Vote::Unknown;
+        }
+        score(word)
+    };
     let mut context = context::Context::default();
     let mut votes = [0; LANGUAGES.len()];
     let mut words = 0;
     let mut shorthand = 0;
     let mut neutral = 0;
     let mut other = 0;
-    let mut romanized = 0;
-    let mut shared_romanized = 0;
+    let mut finglish = finglish::Evidence::default();
     let mut anchors = [false; LANGUAGES.len()];
     let mut protected = [false; LANGUAGES.len()];
     let mut distinct_vote = false;
@@ -105,19 +88,7 @@ pub fn classify(
             .map(|model| context.push(model, word))
             .unwrap_or_default();
         let length = word.chars().count();
-        let transliterated = romanized_word(word);
-        romanized += usize::from(transliterated);
-        // Latin spellings like "man" (I) only support a transliteration
-        // when another word independently points to Persian.
-        shared_romanized += usize::from(
-            !transliterated
-                && matches!(
-                    word,
-                    "man" | "to" | "in" | "are" | "be" | "ba" | "ro" | "ke" | "az"
-                ),
-        );
-
-        if transliterated
+        if finglish.observe(word, &|w| ROMANIZED.contains(w))
             || NEUTRAL.contains(&word)
             || SHARED.binary_search(&word).is_ok()
             || length == 1 && word.chars().all(|c| c.script() == Script::Latin)
@@ -134,7 +105,7 @@ pub fn classify(
         }) {
             other += 1;
         } else {
-            match score(word) {
+            match score_word(word) {
                 Vote::Language(lang) => {
                     let index = LANGUAGES.iter().position(|&item| item == lang).unwrap();
                     votes[index] += 1;
@@ -156,13 +127,13 @@ pub fn classify(
             }
         }
     }
-    let romanized_evidence = romanized + shared_romanized;
     // A single language needs votes from at least half the words left
     // after ignoring shorthand and neutral words.
     let hits = votes.iter().sum::<usize>();
     let eligible = words - neutral - shorthand;
     // A short typo can match another language by accident. Require a
     // second signal when the rest of the message is well supported.
+    let has_foreign = other > 0;
     if other == 1 && short_foreign == 1 && hits >= 2 {
         other = 0;
     }
@@ -170,10 +141,23 @@ pub fn classify(
     let evidence = model
         .map(|_| context.evidence(winner, votes[winner]))
         .unwrap_or_default();
-    // A long sentence can contain an accidental English/French fragment
-    // match. Preserve conflicting script, keyword and unsupported evidence.
-    let ratio = if evidence.phrase { 3 } else { 6 };
-    let dominant = votes[winner] >= 6
+    // Confirm weak word evidence only when the message and the independent
+    // phrase dictionary agree. A competing vote calls for a much larger lead.
+    let lead = if hits > 0
+        && !has_foreign
+        && evidence.supported
+        && !evidence.mixed
+        && !evidence.contradicted
+        && context.seen.len() >= 2
+    {
+        message_lead(&context.seen, winner)
+    } else {
+        0.0
+    };
+    let confirmed = lead >= if hits == votes[winner] { 2.0 } else { 6.0 };
+    let ratio = if evidence.phrase || confirmed { 3 } else { 6 };
+    let minimum = if confirmed { 3 } else { 6 };
+    let dominant = votes[winner] >= minimum
         && votes[winner] >= ratio * (hits - votes[winner])
         && votes[winner] * 2 >= eligible
         && other == 0
@@ -189,8 +173,12 @@ pub fn classify(
         Label::Unintelligible(UnintelligibleReason::NonLinguistic)
     } else if shorthand == words {
         Label::Unintelligible(UnintelligibleReason::Shorthand)
-    } else if romanized > 0 && romanized_evidence >= 2 && romanized_evidence * 2 > words {
+    } else if finglish.recognized(words - shorthand) {
         Label::Transliteration(Language::Persian)
+    } else if finglish.has_standalone()
+        && (other > 0 || hits > 0 && LANGUAGES[winner] != Language::Persian)
+    {
+        Label::Ambiguous(AmbiguousReason::MixedText)
     } else if other > 0 && (!distinct_vote || other > hits) {
         Label::Unknown(UnknownReason::UnsupportedLanguage)
     } else if evidence.mixed && hits > 0 {
@@ -213,7 +201,7 @@ pub fn classify(
         } else {
             words
         },
-        anchors[winner],
+        anchors[winner] || confirmed,
     );
     Prediction {
         bin,

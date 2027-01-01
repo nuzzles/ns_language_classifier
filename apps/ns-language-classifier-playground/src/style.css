@@ -85,7 +85,7 @@ textarea { caret-color: var(--color-primary); }
 /* Prediction details */
 .note, .details section:not(.panel) p { @apply text-[13px] text-muted-foreground; }
 #votes { @apply mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 text-sm; }
-#votes strong, #counts { @apply font-mono text-xs font-medium; }
+#votes strong, #weights { @apply font-mono text-xs font-medium; }
 #votes .track > div { @apply h-full rounded-full bg-primary; }
 #grams { @apply my-4 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto py-1; }
 #grams button { @apply rounded-md border bg-card px-2 py-1 font-mono text-sm hover:bg-accent; }
@@ -186,7 +186,7 @@ tr { @apply border-b; }
   .heatmap :is(th, td) { padding-block: 3px; }
   .bar-row { padding-block: 6px; }
 }
-/* Put each label above its scores so phones show all five models together. */
+/* Put each label above its scores so phones show all models together. */
 @media (max-width: 740px) {
   .heatmap, .heatmap thead, .heatmap tbody { display: block; }
   .heatmap thead { position: sticky; top: 0; background: var(--color-card); }

@@ -5,7 +5,7 @@
 mod cli;
 
 use clap::Parser as _;
-use ns_language_classifier_n_gram::MODEL;
+use classifier::MODEL;
 use std::io::{self, BufRead, Write};
 
 fn main() -> io::Result<()> {

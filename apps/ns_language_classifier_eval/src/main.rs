@@ -6,7 +6,7 @@ mod cli;
 mod compare;
 
 use clap::Parser;
-use ns_language_classifier_n_gram::Label;
+use ns_language_classifier_chat::Label;
 use std::collections::BTreeMap;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

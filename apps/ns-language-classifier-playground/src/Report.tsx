@@ -25,6 +25,8 @@ export function ReportHeader<D extends string>({ dataset, setDataset, children, 
           <select className="min-w-0 rounded-lg border bg-card px-2 py-1.5" value={dataset}
             onChange={event => setDataset(event.target.value as D)}>
             <option value="challenge">Chat challenge · 116</option>
+            <option value="slang">Finglish &amp; slang · 92</option>
+            <option value="explicit">Explicit slang · 80</option>
             {snapshots && <option value="dialogue">Short dialogue · 5,000</option>}
             {snapshots && <option value="audit">Dialogue audit · 5,000</option>}
             {snapshots && <option value="conversations">OpenAssistant · 10,000</option>}

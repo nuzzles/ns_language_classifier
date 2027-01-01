@@ -1,7 +1,7 @@
 //! Evaluate the same message as if sent by learners of each supported language.
 use crate::cli::Args;
+use ns_language_classifier_chat::{Decision, Label, Prediction};
 use ns_language_classifier_linear::LinearModel;
-use ns_language_classifier_n_gram::{Decision, Label, MODEL, Prediction};
 use ns_languages::{LANGUAGES, Language};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -14,11 +14,14 @@ pub fn compare(args: &Args, cases: &Cases) -> Result<(), Box<dyn std::error::Err
         let counts = report(id, cases, predict, args.counts.is_some());
         results.insert(id.to_owned(), counts);
     };
-    run("classifier", &|text| MODEL.predict(text));
-    if let Some(path) = &args.linear {
-        let linear = LinearModel::decode(&std::fs::read(path)?)?;
-        run("linear", &|text| linear.predict(text));
-    }
+    let custom;
+    let model = if let Some(path) = &args.weights {
+        custom = LinearModel::decode(&std::fs::read(path)?)?;
+        &custom
+    } else {
+        &*classifier::MODEL
+    };
+    run("linear", &|text| model.predict(text));
     #[cfg(feature = "references")]
     if let Some(path) = &args.references {
         use ns_language_classifier_fasttext::Detector as FastText;

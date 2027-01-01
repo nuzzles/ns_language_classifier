@@ -23,6 +23,8 @@ const sources = {
   conversations: "Native snapshot · Public assistant messages, mostly English.",
   commands: "Native snapshot · 1,000 voice commands per supported language.",
   challenge: "Live WASM · Synthetic game chat including slang, mixed languages and shorthand.",
+  explicit: "Live WASM · Hand-written profanity, mixed chat and lookalikes. Scores language decisions only.",
+  slang: "Live WASM · Hand-written Finglish, gaming slang and lookalikes in other languages.",
   holdout: "Live WASM · Earlier synthetic regression cases.",
   development: "Live WASM · Examples used to develop the chat rules.",
 };

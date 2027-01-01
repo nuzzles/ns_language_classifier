@@ -1,9 +1,9 @@
-//! Inputs shared by the trainers and the chat rules.
+//! Inputs shared by the trainer and the chat rules.
 use crate::Language;
 use std::sync::LazyLock;
 
 impl Language {
-    /// Both trainers count each distinct word once per language.
+    /// The trainer counts each distinct word once per language.
     pub fn training_data(self) -> &'static str {
         match self {
             Self::English => concat!(
@@ -50,6 +50,12 @@ pub const CONTRAST: &str = include_str!("../../../training-data/generated/rules/
 pub const OVERLAP: &str = include_str!("../../../training-data/generated/rules/overlap.txt");
 pub const SHARED_TERMS: &str = include_str!("../../../training-data/generated/rules/shared.txt");
 
+pub static FINGLISH_STANDALONE: LazyLock<Vec<&str>> = LazyLock::new(|| {
+    include_str!("../../../training-data/curated/rules/finglish-standalone.txt")
+        .lines()
+        .collect()
+});
+
 pub static SHORTHAND: LazyLock<Vec<&str>> = LazyLock::new(|| {
     include_str!("../../../training-data/curated/rules/shorthand.txt")
         .lines()
@@ -85,3 +91,24 @@ pub fn distinctive_word(word: &str, language: Language) -> bool {
     };
     words.contains(&word)
 }
+
+/// Complete messages in language order, then competing languages.
+#[cfg(not(target_arch = "wasm32"))]
+pub const MESSAGES: [&str; 4] = [
+    concat!(
+        include_str!("../../../training-data/generated/messages/en.txt"),
+        "\n",
+        include_str!("../../../training-data/curated/messages/en.txt")
+    ),
+    concat!(
+        include_str!("../../../training-data/generated/messages/fr.txt"),
+        "\n",
+        include_str!("../../../training-data/curated/messages/fr.txt")
+    ),
+    concat!(
+        include_str!("../../../training-data/generated/messages/fa.txt"),
+        "\n",
+        include_str!("../../../training-data/curated/messages/fa.txt")
+    ),
+    include_str!("../../../training-data/generated/messages/other.txt"),
+];

@@ -46,9 +46,6 @@ importers:
       ns-language-classifier-fasttext:
         specifier: workspace:*
         version: link:../../packages/ns-language-classifier-fasttext
-      ns-language-classifier-linear:
-        specifier: workspace:*
-        version: link:../../packages/ns-language-classifier-linear
       ns-language-classifier-lingua:
         specifier: workspace:*
         version: link:../../packages/ns-language-classifier-lingua
@@ -80,9 +77,6 @@ importers:
       ns-language-classifier-fasttext-weights:
         specifier: workspace:*
         version: link:../../packages/ns-language-classifier-fasttext-weights
-      ns-language-classifier-linear-weights:
-        specifier: workspace:*
-        version: link:../../packages/ns-language-classifier-linear-weights
       ns-language-classifier-weights:
         specifier: workspace:*
         version: link:../../packages/ns-language-classifier-weights
@@ -125,18 +119,6 @@ importers:
         version: 7.1.2
 
   packages/ns-language-classifier-fasttext-weights: {}
-
-  packages/ns-language-classifier-linear:
-    dependencies:
-      ns-language-classifier:
-        specifier: workspace:*
-        version: link:../ns-language-classifier
-    devDependencies:
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
-
-  packages/ns-language-classifier-linear-weights: {}
 
   packages/ns-language-classifier-lingua:
     dependencies:

@@ -8,9 +8,9 @@ python3 -B scripts/dialogue_data.py
 python3 -B scripts/dialogue_data.py --audit
 for split in conversations commands dialogue dialogue-audit; do
     cargo run --locked --release -p ns_language_classifier_eval --features references -- \
-        "target/evaluation/$split.json" --linear "$out/linear.bin" --references "$out/lid.176.ftz" \
+        "target/evaluation/$split.json" --references "$out/lid.176.ftz" \
         --counts "$app/$split-counts.json"
 done
 cargo run --locked --release -p ns_language_classifier_eval --features references -- \
-    "$app/challenge.json" --linear "$out/linear.bin" --references "$out/lid.176.ftz" \
+    "$app/challenge.json" --references "$out/lid.176.ftz" \
     --counts target/evaluation/challenge-counts.json

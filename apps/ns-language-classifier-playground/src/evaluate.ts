@@ -2,9 +2,11 @@ import { decide, languages, type Decision, type Label, type Language, type Calib
 import development from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
 import holdout from "../../ns_language_classifier_eval/holdout.json" with { type: "json" };
 import challenge from "../../ns_language_classifier_eval/challenge.json" with { type: "json" };
+import slang from "../../ns_language_classifier_eval/slang.json" with { type: "json" };
+import explicit from "../../ns_language_classifier_eval/explicit.json" with { type: "json" };
 import labels from "../../ns_language_classifier_eval/labels.json" with { type: "json" };
 
-export const datasets = { challenge, holdout, development };
+export const datasets = { challenge, slang, explicit, holdout, development };
 export type Dataset = keyof typeof datasets;
 type Predictor = { predict(text: string): { label: Label; calibration: Calibration | null } };
 const expectedLabels = labels as Record<keyof typeof development, Label>;
@@ -20,9 +22,9 @@ export type Row = {
 };
 
 export function predictions(model: Predictor, dataset: Dataset): Row[] {
-  const cases = datasets[dataset];
+  const cases: Partial<Record<keyof typeof development, string[]>> = datasets[dataset];
   return (Object.keys(cases) as Array<keyof typeof cases>).flatMap(key =>
-    cases[key].map(text => {
+    (cases[key] ?? []).map(text => {
       const { label, calibration } = model.predict(text);
       const n = Array.from(text).length;
       return { text, expected: expectedLabels[key], predicted: label, calibration,

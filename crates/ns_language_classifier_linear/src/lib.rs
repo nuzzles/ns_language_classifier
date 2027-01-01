@@ -9,8 +9,12 @@ const GRAM_BUCKETS: usize = 131_072;
 const WORD_BUCKETS: usize = 131_072;
 pub const BUCKETS: usize = GRAM_BUCKETS + WORD_BUCKETS;
 pub const CLASSES: usize = LANGUAGES.len();
+pub const MESSAGE_BUCKETS: usize = 65_536;
+pub const MESSAGE_CLASSES: usize = CLASSES + 1; // Last column competes for unsupported text.
+const WORD_WEIGHTS: usize = BUCKETS * CLASSES;
+pub const WEIGHTS: usize = WORD_WEIGHTS + MESSAGE_BUCKETS * MESSAGE_CLASSES;
 // Bump for changes to hashing, dimensions, numeric format or language order.
-const MAGIC: &[u8; 8] = b"NSLIN004";
+const MAGIC: &[u8; 8] = b"NSLIN005";
 
 fn hash(chars: impl Iterator<Item = char>) -> usize {
     chars.fold(2166136261_u32, |hash, c| {
@@ -32,6 +36,25 @@ pub fn features(text: &str) -> impl Iterator<Item = usize> + '_ {
     })
 }
 
+/// A message contributes each feature once. Repetition cannot inflate the lead.
+/// Adjacent pairs distinguish common phrases from isolated shared words.
+pub fn message_features(words: &[String]) -> Vec<usize> {
+    let mut rows = Vec::new();
+    for word in words {
+        rows.push(hash(word.chars()) % MESSAGE_BUCKETS);
+        grams(word, |key, n| {
+            rows.push(hash(key[..n].iter().copied()) % MESSAGE_BUCKETS);
+        });
+    }
+    for pair in words.windows(2) {
+        let chars = pair[0].chars().chain([' ']).chain(pair[1].chars());
+        rows.push(hash(chars) % MESSAGE_BUCKETS);
+    }
+    rows.sort_unstable();
+    rows.dedup();
+    rows
+}
+
 pub struct LinearModel {
     weights: Vec<f32>,
     context: chat::ContextModel,
@@ -40,7 +63,7 @@ pub struct LinearModel {
 impl LinearModel {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn new(weights: Vec<f32>) -> Result<Self, &'static str> {
-        if weights.len() != BUCKETS * CLASSES || !weights.iter().all(|x| x.is_finite()) {
+        if weights.len() != WEIGHTS || !weights.iter().all(|x| x.is_finite()) {
             return Err("invalid linear weights");
         }
         Ok(Self {
@@ -72,7 +95,7 @@ impl LinearModel {
             .strip_prefix(MAGIC)
             .ok_or("unknown linear model format")?;
         let (data, context) = data
-            .split_at_checked(BUCKETS * CLASSES + 4)
+            .split_at_checked(WEIGHTS + 4)
             .ok_or("invalid linear model size")?;
         let (header, quantized) = data
             .split_first_chunk::<4>()
@@ -102,38 +125,40 @@ impl LinearModel {
         scores
     }
 
-    pub fn predict(&self, text: &str) -> Prediction {
-        chat::predict_with_context(chat::Detector::Linear, text, Some(&self.context), |word| {
-            let scores = self.scores(word);
-            // A one-point logit lead means about 2.7 times the runner-up's odds.
-            let margin = if word.chars().count() <= 3 { 2.0 } else { 1.0 };
-            (0..CLASSES)
-                .find(|&i| (0..CLASSES).all(|j| i == j || scores[i] - scores[j] >= margin))
-                .map_or(Vote::Unknown, |i| Vote::Language(LANGUAGES[i]))
-        })
+    /// Signed contribution of an interior fragment to a word vote.
+    pub fn trigram_weights(&self, gram: [char; 3]) -> [f32; CLASSES] {
+        let row = hash(gram.into_iter()) % GRAM_BUCKETS;
+        std::array::from_fn(|i| self.weights[row * CLASSES + i])
     }
-}
 
-#[cfg(target_arch = "wasm32")]
-mod browser {
-    use super::*;
-    use std::sync::OnceLock;
-    use tsify::{Ts, Tsify};
-    use wasm_bindgen::prelude::*;
-
-    #[wasm_bindgen]
-    pub struct NetspeakClassifierLinear(&'static LinearModel);
-
-    #[wasm_bindgen]
-    impl NetspeakClassifierLinear {
-        #[wasm_bindgen(constructor)]
-        pub fn new(weights: &[u8]) -> Result<Self, JsError> {
-            static MODEL: OnceLock<LinearModel> = OnceLock::new();
-            chat::wasm::init_once(&MODEL, || LinearModel::decode(weights)).map(Self)
+    fn message_lead(&self, words: &[String], winner: usize) -> f32 {
+        let mut scores = [0.0; MESSAGE_CLASSES];
+        for row in message_features(words) {
+            for (i, score) in scores.iter_mut().enumerate() {
+                *score += self.weights[WORD_WEIGHTS + row * MESSAGE_CLASSES + i];
+            }
         }
+        let runner_up = (0..MESSAGE_CLASSES)
+            .filter(|&i| i != winner)
+            .map(|i| scores[i])
+            .fold(f32::NEG_INFINITY, f32::max);
+        scores[winner] - runner_up
+    }
 
-        pub fn predict(&self, text: &str) -> Result<Ts<Prediction>, JsError> {
-            Ok(self.0.predict(text).into_ts()?)
-        }
+    pub fn predict(&self, text: &str) -> Prediction {
+        chat::predict_with_context(
+            chat::Detector::Linear,
+            text,
+            Some(&self.context),
+            |words, winner| self.message_lead(words, winner),
+            |word| {
+                let scores = self.scores(word);
+                // A one-point logit lead means about 2.7 times the runner-up's odds.
+                let margin = if word.chars().count() <= 3 { 2.0 } else { 1.0 };
+                (0..CLASSES)
+                    .find(|&i| (0..CLASSES).all(|j| i == j || scores[i] - scores[j] >= margin))
+                    .map_or(Vote::Unknown, |i| Vote::Language(LANGUAGES[i]))
+            },
+        )
     }
 }

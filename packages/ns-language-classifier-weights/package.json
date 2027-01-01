@@ -9,11 +9,11 @@
   },
   "exports": {
     ".": "./index.mjs",
-    "./ngram.bin": "./dist/ngram.bin"
+    "./linear.bin": "./dist/linear.bin"
   },
-  "files": ["cli.mjs", "index.mjs", "dist/ngram.bin", "dist/CREDITS.txt"],
+  "files": ["cli.mjs", "index.mjs", "dist/linear.bin", "dist/CREDITS.txt"],
   "scripts": {
-    "build": "mkdir -p dist && cp ../../crates/ns_language_classifier_n_gram/ngram.bin ../../training-data/CREDITS.txt dist/",
+    "build": "mkdir -p dist && cp ../../crates/ns_language_classifier_linear/linear.bin ../../training-data/CREDITS.txt dist/",
     "test": "node --test"
   }
 }

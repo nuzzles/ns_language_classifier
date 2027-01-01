@@ -10,7 +10,7 @@ import unicodedata
 from urllib.request import Request, urlopen
 import zlib
 
-from evaluation_data import APP, DATA, LABELS, OUT, checked, digest, key
+from evaluation_data import APP, CHAT_SETS, DATA, LABELS, OUT, checked, digest, key
 
 # A bounded prefix avoids downloading the multi-gigabyte monolingual corpora.
 SIZE = 2 * 1024 * 1024
@@ -42,7 +42,7 @@ def lines(lang, checksum):
 
 def matches_script(lang, text):
     # Subtitle releases sometimes leave an English track in a different
-    # language file. Check the source alphabet independently of both models.
+    # language file. Check the source alphabet independently of the classifiers.
     script = "ARABIC" if lang in {"fa", "ar", "ur"} else "LATIN"
     letters = [c for c in text if c.isalpha()]
     return len(letters) >= 4 and sum(unicodedata.name(c, "").startswith(script) for c in letters) * 2 > len(letters)
@@ -50,7 +50,7 @@ def matches_script(lang, text):
 
 def build(audit=False):
     seen = set()
-    inputs = [APP / "cases.json", APP / "holdout.json", APP / "challenge.json",
+    inputs = [*(APP / name for name in CHAT_SETS),
                  *(OUT / f"{split}.json" for split in ("calibration", "validation", "commands", "conversations"))]
     if audit:
         inputs.extend([OUT / "dialogue-dev.json", OUT / "dialogue.json"])

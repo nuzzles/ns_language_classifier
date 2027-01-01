@@ -1,12 +1,14 @@
 # Training data
 
-Both trainers use the same vocabulary. The language codes are `en` for English,
+Burn learns from words and whole messages. The language codes are `en` for English,
 `fr` for French and `fa` for Persian. Evaluation messages stay in
 [`apps/ns_language_classifier_eval`](../apps/ns_language_classifier_eval).
 
 | Location | Contents |
 | --- | --- |
-| [curated/chat](curated/chat) | Game and chat words that teach both models a language |
+| [curated/messages](curated/messages) | Hand-written short game chat for whole-message training |
+| [generated/messages](generated/messages) | Short MASSIVE training requests in eleven languages |
+| [curated/chat](curated/chat) | Game and chat words that teach the model a language |
 | [curated/rules](curated/rules) | Neutral words, shorthand, romanized Persian and unsupported vocabulary |
 | [curated/rules/anchors](curated/rules/anchors) | Words that strengthen an existing vote for the same language |
 | [generated/tatoeba](generated/tatoeba) | Frequent words and extra English and French spellings |
@@ -15,14 +17,28 @@ Both trainers use the same vocabulary. The language codes are `en` for English,
 | `generated/context.bin` | Word pairs, spelling patterns and cues for language switches |
 
 Edit files under `curated/` by hand. Keep one lowercase word per line, sorted
-and unique within each file. For example, add a French game term to
-[`chat/fr.txt`](curated/chat/fr.txt). Both trainers count it once even if it
+and unique within each file. In `curated/messages/`, use one message per line. For example, add a French game term to
+[`chat/fr.txt`](curated/chat/fr.txt). The trainer counts it once even if it
 also occurs in a generated list. No private conversations were used.
 
-Run `pnpm train` to rebuild the n-gram weights offline. The playground build
-also trains the linear model. Changes to chat words, romanized Persian or
+Run `pnpm train` to rebuild the linear weights offline. Changes to chat words, romanized Persian or
 unsupported words can affect the generated lists. Follow the
 [regeneration steps](#regenerate-the-data) when updating those inputs.
+
+## Whole messages
+
+The [extractor](../scripts/message_data.py) samples 3,500 requests per
+supported language from the MASSIVE 1.1 training partition. Another 650
+each from Arabic, Urdu, German, Spanish, Italian, Portuguese, Dutch and
+Turkish teach the model when other languages are plausible. We remove
+annotated slots, keep three to twelve words and discard duplicate and
+ambiguous messages. The resulting 15,700 normalized requests are adaptations
+under CC BY 4.0. See the [credits](CREDITS.txt).
+
+Each supported language also has 32 hand-written game messages. These
+give the trainer examples of informal spelling and game vocabulary.
+The public requests are voice commands, so this mix is still a poor
+proxy for the distribution of live chat.
 
 ## Base vocabulary
 
@@ -47,7 +63,7 @@ regenerate the data and re-evaluate.
 
 ## Conversation supplements
 
-Both Netspeak trainers also read 2,332 supplemental word forms from the
+The trainer also reads 2,332 supplemental word forms from the
 English, French and Persian training splits of [Amazon MASSIVE 1.1](https://github.com/alexa/massive)
 (CC BY 4.0, based on SLURP). These are short voice assistant requests.
 They cover everyday language, but do not establish accuracy on game chat.
@@ -65,18 +81,40 @@ already covered by the core, MASSIVE or hand-written lists.
 The [Finglish dataset](https://github.com/mmahdibarghi/finglish-dataset/tree/45682a2d114559ea92cf9f544eb17a0e7b2a17fe)
 (MIT) supplies repeated Latin spellings. We also generate variants such as
 `oo`, `ou` and `u` from these and the hand-written hints. The resulting
-2,271 supplemental forms in `generated/rules/finglish.txt` are hints for the
+2,354 supplemental forms in `generated/rules/finglish.txt` are hints for the
 shared transliteration rule. They are kept out of the three language
 classes. The extraction excludes known English, French and unsupported words.
 Distribute [the notices](CREDITS.txt) with the weights and chat adapters.
 
+### Finglish in chat
+
+Add informal Latin spellings to [romanized-fa.txt](curated/rules/romanized-fa.txt).
+Most need a second, distinct hint. For example, `dmt grm` abbreviates
+`damet garm` (roughly “nice one”). Repeating `dmt` gives no extra evidence.
+Keep these abbreviations out of universal shorthand, which anyone can send.
+
+Only add a spelling to [finglish-standalone.txt](curated/rules/finglish-standalone.txt)
+if it already exists in the combined dictionary and identifies Persian on
+its own, like `chetori` (“how are you?”). Check for names, shared greetings
+and words in other languages first. A standalone match can block a player
+learning another language. All models use this same list.
+
+### Explicit slang
+
+Profanity contributes language evidence. Keep English, French and Persian-script
+words in their respective chat lists and Latin spellings of Persian in the
+Finglish dictionary. Short forms like `kir` and `kos` also occur in other
+languages. They need a more specific cue, even when repeated. Use the
+[explicit slang set](../apps/ns_language_classifier_eval/explicit.json) to
+check decisions for each learner language. Content moderation is separate.
+
 ## Unsupported languages
 
-`generated/rules/contrast.txt` contains 30,395 words from the Arabic, German, Italian, Dutch,
+`generated/rules/contrast.txt` contains 30,392 words from the Arabic, German, Italian, Dutch,
 Portuguese, Spanish and Turkish detailed Tatoeba exports, under
 [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/).
 The links and contributor credits are in [CREDITS.txt](CREDITS.txt).
-Each export contributes up to 5,000 frequent words. We separate 1,641
+Each export contributes up to 5,000 frequent words. We separate 1,644
 overlaps with existing lists into `generated/rules/overlap.txt`. For instance, “will” can
 be German or English. Its presence alongside German words is weak evidence
 for a switch to English. These lists help the classifier withhold a hint.
@@ -84,7 +122,7 @@ They do not add new output languages.
 
 ## Word pairs and competing spellings
 
-Both Netspeak weight files carry a copy of `generated/context.bin`. The
+The linear weight file carries a copy of `generated/context.bin`. The
 [extraction script](../scripts/context_vocabulary.py) builds it from the pinned
 Tatoeba sources above (up to 160,000 rows per language) and MASSIVE 1.1 training
 partitions. It removes annotated slots in MASSIVE. Recurring words and adjacent
@@ -95,7 +133,7 @@ four times as frequent as its closest competitor. There are 36,076 such cues.
 A separate flag protects a strong English or French vote in an otherwise
 monolingual message. It marks curated chat terms and words of at least three
 letters seen at least three times in one language's Tatoeba sample and never
-in the other. These flags cover 17,367 words. The combined table has 48,294
+in the other. These flags cover 17,453 words. The combined table has 48,380
 entries, with one row per distinct word or pair. The three digits after each
 key encode the language index, cue weight and switch flags. Zero weight
 means the word can only protect an existing vote.
@@ -112,7 +150,10 @@ with the weights. No Python or training corpus is needed at runtime.
 
 Run from the repository root with Python 3.13. Skip the downloads if the
 original archives are already in `target/chat-sources/`. The scripts verify each input
-against a fixed SHA-256 digest and never read the evaluation sets.
+against a fixed SHA-256 digest. The message extractor uses normalized
+evaluation text only to exclude duplicates. Run `./scripts/fit-confidence.sh`
+once to populate the private splits if they are missing. The dialogue scripts
+below fetch the remaining evaluation samples.
 
 ```sh
 mkdir -p target/chat-sources
@@ -129,6 +170,9 @@ python3.13 -B scripts/vocabulary.py target/chat-sources
 python3.13 -B scripts/conversation_vocabulary.py target/chat-sources
 python3.13 -B scripts/contrast_vocabulary.py target/chat-sources
 python3.13 -B scripts/context_vocabulary.py target/chat-sources
+python3.13 -B scripts/dialogue_data.py
+python3.13 -B scripts/dialogue_data.py --audit
+python3.13 -B scripts/message_data.py target/chat-sources
 pnpm train
 ./scripts/fit-confidence.sh
 ./scripts/benchmark-confidence.sh

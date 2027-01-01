@@ -21,6 +21,7 @@ const examples = [
   ["gg wp", "Shorthand"],
   ["😂", "Non-linguistic"],
   ["salam khoobi", "Transliteration"],
+  ["damet garm dadash 🔥", "Finglish slang"],
   ["Hola amigo", "Unsupported"],
   ["zqxwvv", "Unknown"],
 ];

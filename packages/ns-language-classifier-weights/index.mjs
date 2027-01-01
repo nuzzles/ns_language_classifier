@@ -6,8 +6,8 @@ export async function copyLanguageClassifierWeights({ outputDirectory }) {
   if (!outputDirectory?.trim()) throw new Error("An output directory is required");
   const directory = join(outputDirectory, "ns-language-classifier");
   await mkdir(directory, { recursive: true });
-  const destination = join(directory, "ngram.bin");
-  for (const name of ["CREDITS.txt", "ngram.bin"]) {
+  const destination = join(directory, "linear.bin");
+  for (const name of ["CREDITS.txt", "linear.bin"]) {
     await copyFile(new URL(`./dist/${name}`, import.meta.url), join(directory, name));
   }
   return destination;

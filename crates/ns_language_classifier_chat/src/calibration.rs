@@ -19,7 +19,6 @@ pub struct Calibration {
 
 #[derive(Deserialize)]
 struct Profiles {
-    classifier: Profile,
     linear: Profile,
     lingua: Profile,
     fasttext: Profile,
@@ -39,7 +38,6 @@ static PROFILES: LazyLock<Profiles> = LazyLock::new(|| {
 });
 
 pub enum Detector {
-    Ngram,
     Linear,
     Lingua,
     FastText,
@@ -100,7 +98,6 @@ impl Prediction {
 impl Detector {
     pub(crate) fn calibration(self, language: Language, bin: usize) -> Calibration {
         let profile = match self {
-            Self::Ngram => &PROFILES.classifier,
             Self::Linear => &PROFILES.linear,
             Self::Lingua => &PROFILES.lingua,
             Self::FastText => &PROFILES.fasttext,

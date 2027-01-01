@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import { brotliCompressSync } from "node:zlib";
 import { budgets } from "../apps/ns-language-classifier-playground/src/budgets.ts";
 import challenge from "../apps/ns_language_classifier_eval/challenge.json" with { type: "json" };
+import slang from "../apps/ns_language_classifier_eval/slang.json" with { type: "json" };
+import explicit from "../apps/ns_language_classifier_eval/explicit.json" with { type: "json" };
 import holdout from "../apps/ns_language_classifier_eval/holdout.json" with { type: "json" };
 import development from "../apps/ns_language_classifier_eval/cases.json" with { type: "json" };
 
@@ -40,12 +42,31 @@ function checkSwitches(predict) {
       "vous allez jouer avec nous dans la grande salle", "on pourra se retrouver pour manger ensemble ce soir"]);
 }
 
-test("N-gram preserves minority words on mixed chat templates", async () => {
+function checkFinglish(predict) {
+  for (const text of ["chetori", "ch khbr", "gg wp dadash", "salaaaam khoooobi"]) {
+    assert.deepEqual(predict(text).label, labels.possible_transliteration, text);
+  }
+  for (const text of [
+    "koskesh", "kosekesh", "kiram", "kiram to koset", "madarjende", "kooni", "pedarsag",
+    "ridam", "goh nakhor", "khafe sho", "khafesho", "bishoor", "oskol",
+  ]) {
+    assert.deepEqual(predict(text).label, labels.possible_transliteration, text);
+  }
+  for (const [expected, texts] of [...Object.entries(slang), ...Object.entries(explicit)]) {
+    if (expected === "possible_transliteration") continue;
+    for (const text of texts) {
+      assert.notDeepEqual(predict(text).label, labels.possible_transliteration, text);
+    }
+  }
+}
+
+test("Burn linear handles Finglish and preserves minority words on mixed chat templates", async () => {
   const pkg = new URL("../packages/ns-language-classifier/dist/", import.meta.url);
-  const { initSync, NetspeakClassifierNgram } = await import(new URL("classifier.js", pkg));
+  const { initSync, NetspeakClassifierLinear } = await import(new URL("classifier.js", pkg));
   initSync({ module: await readFile(new URL("classifier_bg.wasm", pkg)) });
-  const model = new NetspeakClassifierNgram(await readFile(new URL("../../ns-language-classifier-weights/dist/ngram.bin", pkg)));
+  const model = new NetspeakClassifierLinear(await readFile(new URL("../../ns-language-classifier-weights/dist/linear.bin", pkg)));
   try {
+    checkChat(text => model.predict(text), 138);
     checkSwitches(text => model.predict(text));
   } finally {
     model.free();
@@ -53,11 +74,11 @@ test("N-gram preserves minority words on mixed chat templates", async () => {
 });
 
 function checkChat(predict, expectedCorrect) {
+  checkFinglish(predict);
   for (const [label, text] of Object.entries(examples)) {
     assert.deepEqual(predict(text).label, labels[label], text);
   }
-  for (const data of [development, holdout, challenge]) {
-    assert.deepEqual(Object.keys(data).sort(), Object.keys(examples).sort());
+  for (const data of [development, holdout, challenge, slang, explicit]) {
     let correct = 0;
     for (const [expected, texts] of Object.entries(data)) {
       for (const text of texts) {
@@ -80,7 +101,6 @@ function checkChat(predict, expectedCorrect) {
 }
 
 for (const [name, file, chatCorrect] of [
-  ["linear", "linear.bin", 138],
   ["lingua", null, 128],
   ["fasttext", "lid.176.ftz", 121],
 ]) {
@@ -88,10 +108,11 @@ for (const [name, file, chatCorrect] of [
     const requests = [];
     const pkg = new URL("../packages/ns-language-classifier-" + name + "/", import.meta.url);
     const { loadClassifier } = await import(new URL("dist/index.js", pkg));
+    const weights = file && new URL("../ns-language-classifier-" + name + "-weights/dist/" + file, pkg);
     t.mock.method(globalThis, "fetch", async url => {
       requests.push(url);
       const wasm = url.endsWith(".wasm");
-      const path = wasm ? new URL(url) : new URL("../ns-language-classifier-" + name + "-weights/dist/" + file, pkg);
+      const path = wasm ? new URL(url) : weights;
       return new Response(await readFile(path), {
         headers: { "Content-Type": wasm ? "application/wasm" : "application/octet-stream" },
       });
@@ -101,10 +122,9 @@ for (const [name, file, chatCorrect] of [
     const { predict, timings } = await first;
     assert.equal(requests.length, file ? 2 : 1);
     if (file) assert.equal(requests[1], "/ns-language-classifier/" + file);
-    assert.equal(timings.weightsBytes, { linear: 1887621, fasttext: 938013, lingua: 0 }[name]);
+    assert.equal(timings.weightsBytes, weights ? (await stat(weights)).size : 0);
     assert.ok(timings.wasmBytes > 0);
     checkChat(predict, chatCorrect);
-    if (name === "linear") checkSwitches(predict);
     if (name === "fasttext") {
       checkChat(text => predict(text, true), 124);
       assert.equal(requests.length, 2);
@@ -112,13 +132,13 @@ for (const [name, file, chatCorrect] of [
   });
 }
 
-test("each Netspeak release fits the compressed WASM and weights budget", async () => {
-  for (const [suffix, wasm, weights] of [["", "classifier", "ngram.bin"], ["-linear", "linear", "linear.bin"]]) {
-    const pkg = "../packages/ns-language-classifier" + suffix;
-    const assets = [pkg + "/dist/" + wasm + "_bg.wasm", pkg + "-weights/dist/" + weights];
-    const sizes = await Promise.all(assets.map(async asset =>
-      brotliCompressSync(await readFile(new URL(asset, import.meta.url))).length));
-    const total = sizes[0] + sizes[1];
-    assert.ok(total <= budgets.compressedBytes, wasm + " uses " + total + " compressed bytes");
-  }
+test("Burn linear fits the compressed WASM and weights budget", async () => {
+  const assets = [
+    "../packages/ns-language-classifier/dist/classifier_bg.wasm",
+    "../packages/ns-language-classifier-weights/dist/linear.bin",
+  ];
+  const sizes = await Promise.all(assets.map(async asset =>
+    brotliCompressSync(await readFile(new URL(asset, import.meta.url))).length));
+  const total = sizes[0] + sizes[1];
+  assert.ok(total <= budgets.compressedBytes, `Burn linear uses ${total} compressed bytes`);
 });

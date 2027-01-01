@@ -1,11 +1,10 @@
 import { useClassifier, useLanguageClassifier, type Classifier, type ClassifierState } from "ns-language-classifier";
-import { loadClassifier as linear } from "ns-language-classifier-linear";
 import { loadClassifier as lingua } from "ns-language-classifier-lingua";
 import { loadClassifier as fastText } from "ns-language-classifier-fasttext";
 import { useMemo } from "react";
 
 export const groups = {
-  Netspeak: ["classifier", "linear"],
+  Netspeak: ["linear"],
   External: ["lingua", "fasttext", "restricted"],
 } as const;
 export type Id = (typeof groups)[keyof typeof groups][number];
@@ -13,7 +12,6 @@ export function origin(id: Id) {
   return groups.Netspeak.some(model => model === id) ? "Netspeak" : "External";
 }
 export const names: Record<Id, string> = {
-  classifier: "N-gram",
   linear: "Burn linear",
   lingua: "Lingua",
   fasttext: "fastText · 176",
@@ -21,8 +19,7 @@ export const names: Record<Id, string> = {
 };
 
 export const descriptions: Record<Id, string> = {
-  classifier: "Looks up known words and scores unfamiliar words by their character fragments.",
-  linear: "Adds the scores Burn learned for each character fragment.",
+  linear: "Combines word votes with a second score learned from whole messages.",
   lingua: "Uses Lingua’s English, French and Persian language models.",
   fasttext: "Checks each word against 176 languages and uses the message to resolve short words.",
   restricted: "Limits fastText votes to English, French and Persian.",
@@ -44,14 +41,12 @@ function entry(id: Id, state: ClassifierState<Detector>): Entry {
 }
 
 export function useDetectors() {
-  const ngram = useLanguageClassifier({ weightsUrl: base + "ngram.bin" });
-  const burn = useClassifier(linear, { weightsUrl: base + "linear.bin" });
+  const burn = useLanguageClassifier({ weightsUrl: base + "linear.bin" });
   const reference = useClassifier(lingua);
   const fast = useClassifier(fastText, { weightsUrl: base + "lid.176.ftz" });
 
   // Both rankings use one fastText handle, one download and one retry.
   const entries = useMemo(() => [
-    entry("classifier", ngram),
     entry("linear", burn),
     entry("lingua", reference),
     entry("fasttext", fast),
@@ -61,10 +56,10 @@ export function useDetectors() {
         predict: (text: string) => fast.classifier.predict(text, true),
       } }
       : entry("restricted", fast),
-  ], [ngram, burn, reference, fast]);
+  ], [burn, reference, fast]);
 
   function retry() {
-    for (const state of [ngram, burn, reference, fast]) {
+    for (const state of [burn, reference, fast]) {
       if (state.status === "error") state.retry();
     }
   }

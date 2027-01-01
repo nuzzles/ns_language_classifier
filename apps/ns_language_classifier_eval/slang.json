@@ -1,0 +1,31 @@
+{
+  "possible_transliteration": [
+    "daaaadash 😂", "Chetoriiii?", "khafane 🔥", "ghorbunet!", "eshgham ❤️", "khooobam",
+    "dmt grm bro", "dmsh grm", "ch khbra?", "slm chtri dadash", "bznim bazi?", "gg wp bezanim",
+    "haji kojaee", "mrc azizam", "bia berim bazi gg", "bacheha chetorin", "kheyyyli bahali", "damesh garm lol",
+    "fadat besham azizam", "koja miri dadashi", "chera nmikham", "vaghean khafani", "na nemidunam", "bikhial baba",
+    "kheili khosh gozasht", "chetore halet", "khobi rafigh?", "manam hastam", "joonam begu", "ghorbounet beram",
+    "ye dast dige", "hame biayn", "khobam merci", "shab bekheyr dadash", "slm khooobi to?", "dastet dard nakone"
+  ],
+  "english": [
+    "nah bro i'm good", "yo that's sick", "we got this dude", "are we in yet", "lemme try again",
+    "in a sec man", "what a clutch", "you down to play", "that was wild lol", "no way dude"
+  ],
+  "french": [
+    "wesh ça dit quoi", "trop fort frérot", "vas y fonce", "merci mon pote", "on se capte après",
+    "t'es chaud pour jouer", "nan mais grave", "c'est ouf mdr", "ça roule mec", "j'arrive tkt"
+  ],
+  "persian": [
+    "داداش کجایی؟", "خیلی خفنی", "ایول دمت گرم", "چطوری رفیق", "بزن بریم بازی", "فدات بشم",
+    "بیخیال بابا", "حاجی بیا اینجا"
+  ],
+  "mixed": [
+    "hello chetori dadash", "bonjour khoobi", "let's go azizam", "dadash attends moi",
+    "bacheha join my team", "merci beaucoup khafani"
+  ],
+  "ambiguous": ["salam salam!", "miam miam 😋", "salaaaam 👋", "slm gg", "salam man?", "baba?"],
+  "shorthand": ["gg wp tysm", "ily ❤️", "lmfaooo", "wyd rn", "tktp mdr", "gn gg"],
+  "unsupported": ["salam habibi!", "salam dost!", "eyvallah abi", "qué onda bro", "alles gut digga", "selam nasılsın"],
+  "non_linguistic": ["🎮🔥🎮", "@gg_7 😂"],
+  "unknown": ["qzzkxxw", "zvzxql"]
+}

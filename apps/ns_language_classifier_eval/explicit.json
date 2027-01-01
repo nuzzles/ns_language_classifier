@@ -1,0 +1,27 @@
+{
+  "possible_transliteration": [
+    "KOSKESH!!", "kosekash 😂", "kosskeshh", "koskholi?", "kosesher nagoo", "kos nanat",
+    "kiram to dahane to", "kiram too in bazi", "kiramo khordi", "kooooni!", "kooni nasho", "koon goshaad",
+    "madar jende", "madarjandeh!", "pedar sag", "pedarsookhteh", "haroomzade", "jakesh!",
+    "goh khordi", "goh nakhor dadash", "gohkhor", "ridam be in bazi", "ridim gg", "dg ridam",
+    "khafe shooo", "khafeshu baba", "bishour!", "oskoool", "baba gomsho", "ksksh gg"
+  ],
+  "persian": [
+    "مادرجنده!", "کس‌کش", "کصخل 😂", "کیرم تو این بازی", "کونی", "گوه نخور", "ریدیم بازم", "خفه شو بابا",
+    "پدر سگ", "عوضی", "بیشعور", "چه بازی مزخرفی"
+  ],
+  "english": [
+    "fuck this game", "what the fuck dude", "you asshole", "holy shit bro", "fucking hell", "bullshit!",
+    "that was a shitshow", "stop being a dickhead", "dumbass lol", "this is so fucked"
+  ],
+  "french": [
+    "putain de jeu", "merde alors", "quel connard", "ta gueule mec", "fais chier", "bordel !",
+    "va te faire foutre", "t'es con ou quoi", "c'est quoi cette merde", "dégage enfoiré"
+  ],
+  "mixed": [
+    "koskesh stop it", "bonjour madarjende", "wtf are you doing kooni", "ferme la khafesho", "ridam let's quit", "گوه نخور dude"
+  ],
+  "ambiguous": ["kir", "kos", "kiri", "goh", "kos kos", "kir gg"],
+  "unsupported": ["vaffanculo amico", "vete a la mierda", "du bist ein arschloch", "vai se foder"],
+  "shorthand": ["wtf gg", "lmfao wtf"]
+}

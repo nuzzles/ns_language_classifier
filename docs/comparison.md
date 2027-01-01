@@ -4,7 +4,7 @@ Run the native comparison after building all [browser packages](#browser-package
 
 ```sh
 cargo run --locked --release -p ns_language_classifier_eval --features references -- \
-  apps/ns_language_classifier_eval/challenge.json --linear target/linear.bin --references target/lid.176.ftz
+  apps/ns_language_classifier_eval/challenge.json --references target/lid.176.ftz
 ```
 
 The [fastText lid.176 model](https://fasttext.cc/docs/en/language-identification.html) is licensed under
@@ -59,7 +59,7 @@ give a French learner the right prompt. Exact label and reason is a separate dia
 
 ## How confidence works
 
-The Netspeak models check word votes against a second set of language
+Burn linear checks word votes against a second set of language
 patterns. An adjacent pair such as `avec vous` can reveal a switch to French
 even when the detector misses both individual votes. Repeated words only
 contribute spelling evidence once. For a spelling check, sum the scores of
@@ -68,15 +68,15 @@ outscore its nearest rival by a minimum total and average margin. Persian
 requires a wider average lead because Arabic and Urdu share many spellings.
 
 Calibration groups messages by detector, predicted language and strength of
-evidence. A distinctive greeting, a supported phrase or a clear lead on
-spelling can put a prediction in the strongest group. Strong contradictory
+evidence. A distinctive greeting, a supported phrase, a clear spelling
+lead or a confirming message score can put a prediction in the strongest group. Strong contradictory
 evidence or sparse word coverage sends predictions to the weak group.
 The remaining groups have one, two, three to four, or five or more winning
 votes. The external detectors use the baseline vocabulary and vote groups.
 
 Count language matches on 6,551 calibration messages. Add one match and one
 miss to each group to avoid treating a tiny perfect sample as certainty.
-For example, 528 matches in 528 cases give 529/530, or 99.81% after truncation
+For example, 522 matches in 522 cases give 523/524, or 99.80% after truncation
 to basis points. This estimates group accuracy on the calibration mix.
 Short chat can behave quite differently.
 
@@ -111,9 +111,20 @@ about a one-in-a-thousand error rate.
   lack speaker and film IDs. The snapshots contain counts only.
 - The [game chat challenge](../apps/ns_language_classifier_eval/challenge.json)
   covers mixed messages, unsupported languages, shorthand, transliteration,
-  emojis and slang. Normalized duplicate messages are excluded across the
-  three synthetic sets and public splits. The older development and regression
-  examples are outside the fitting data.
+  emojis and slang.
+- [Finglish and slang](../apps/ns_language_classifier_eval/slang.json) includes
+  36 messages in romanized Persian and 56 other cases, including mixed
+  language, shorthand and lookalikes. These are hand-written regression
+  examples. Select this set in Eval or Comparison, or pass its path to the
+  native evaluator in place of `challenge.json`.
+- [Explicit slang](../apps/ns_language_classifier_eval/explicit.json) covers
+  30 Finglish messages and 50 cases across Persian script, English, French,
+  mixed text, shorthand and lookalikes. This hand-written set checks language
+  decisions separately from moderation. The OpenAssistant sample excludes
+  messages flagged as inappropriate, so it cannot measure this reliably.
+
+Normalized duplicate messages are excluded across the five synthetic sets
+and public splits. The evaluation messages stay out of the fitting data.
 
 Public language tags supply proxy labels. No one adjudicated these messages
 against Netspeak's send policy. None of these results establish production
@@ -124,17 +135,34 @@ See [reproduction steps](development.md#evaluation-data).
 
 ## How chat labels work
 
-Each model scores words. N-gram uses a unique dictionary match directly,
-ignores shared words and scores unseen words by their character fragments.
-Burn linear hashes fragments into 131,072 rows and whole words into a separate
+Each model scores words. Burn linear hashes fragments into 131,072 rows and whole words into a separate
 131,072 rows. Each word contributes its own row six times, so even a short word
 like “je” has evidence beyond its few fragments. The classifier checks the gap
-between its two highest scores. Use matching NSLIN004 weights.
+between its two highest scores. Use matching NSLIN005 weights.
+
+Burn also learns a second table with 65,536 rows from complete messages.
+It scores distinct words, character fragments and pairs of consecutive
+words in first-occurrence order. An extra column represents unsupported
+languages. It competes with English, French and Persian during scoring.
+It cannot issue a language hint.
+
+To strengthen a vote the message needs two distinct words, a matching
+dictionary cue, and no conflicting phrase, spelling or unsupported evidence.
+The winning language must lead every competitor by at least two score units
+when all votes agree, or six when they disagree. These are raw score gaps.
+The [calibration step](#how-confidence-works) estimates confidence separately.
 
 The [shared vocabulary](../training-data/README.md) flags words from seven
 other languages and marks overlaps. For example, the word “will” can be German
 or English. It cannot by itself turn a German sentence into a mixed one. Common
 names and borrowings such as “volume” are neutral.
+
+All four modes also check for Persian written in Latin letters (Finglish).
+A distinctive spelling like `khoobi` works alone, even with emphasis such
+as `khoooobi`. Weaker spellings need distinct supporting words, and the
+rule must account for every word after removing shorthand. For example,
+`dmt grm gg` qualifies, `salam salam` stays ambiguous, and `bonjour chetori`
+goes to review. These hints are separate from the model's word votes.
 
 Lingua 1.8.0 uses confidence across three languages. fastText 0.8.1 uses the
 176-language ranking or the best supported result, with the full message
@@ -145,7 +173,8 @@ votes in `Je suis very tired` give `Ambiguous(MixedText)`. In longer messages,
 a six-to-one English or French majority can outweigh weak conflicting
 votes. This requires at least six winning votes covering at least half the
 eligible words. With supporting phrase evidence, Netspeak can accept a
-three-to-one ratio while retaining the six-vote minimum. A Persian vote,
+three-to-one ratio while retaining the six-vote minimum. A confirming message
+score permits a three-to-one ratio with at least three winning votes. A Persian vote,
 unsupported evidence or a distinctive minority word prevents this override.
 
 For Netspeak, a minority word also wins a review if it matches the
@@ -162,8 +191,7 @@ linear model and verifies the fastText download with SHA-256.
 
 | Package | [Direct WASM handle](development.md#using-a-wasm-handle-directly) | Data |
 | --- | --- | --- |
-| ns-language-classifier | `NetspeakClassifierNgram(weights)` | ns-language-classifier-weights/ngram.bin |
-| ns-language-classifier-linear | `NetspeakClassifierLinear(weights)` | ns-language-classifier-linear-weights/linear.bin |
+| ns-language-classifier | `NetspeakClassifierLinear(weights)` | ns-language-classifier-weights/linear.bin |
 | ns-language-classifier-lingua | `LinguaClassifier()` | Embedded in its WASM |
 | ns-language-classifier-fasttext | `FastTextClassifier(weights)` | ns-language-classifier-fasttext-weights/lid.176.ftz |
 
@@ -177,7 +205,7 @@ Serve each separate file under `/ns-language-classifier/` or pass a trusted
 
 [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) runs
 ten warm passes over the selected set plus five 280-character probes. The peak
-budget is one 120 FPS frame (8.33 ms). The combined peak includes all five
+budget is one 120 FPS frame (8.33 ms). The combined peak includes all four
 synchronous calls. Profile rendering and game logic alongside inference on
 your slowest target device. Move inference to a worker if frame times suffer.
 

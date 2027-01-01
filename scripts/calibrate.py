@@ -6,7 +6,7 @@ import json
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "target/evaluation"
 LANGUAGES = ("english", "french", "persian")
-MODELS = ("classifier", "linear", "lingua", "fasttext", "restricted")
+MODELS = ("linear", "lingua", "fasttext", "restricted")
 
 
 def histogram(rows):

@@ -12,14 +12,14 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 ns_languages.workspace = true
-ns_language_classifier_n_gram.workspace = true
+ns_language_classifier_chat.workspace = true
+ns_language_classifier_linear.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 clap.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-ns_language_classifier_chat.workspace = true
 wasm-bindgen.workspace = true
 tsify.workspace = true
-self_cell = "1"
+serde.workspace = true

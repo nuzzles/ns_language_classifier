@@ -20,11 +20,11 @@ emit("weights", {
   integrity: "sha256-" + createHash("sha256").update(bytes).digest("base64"),
 });
 
-if (file === "ngram.bin") {
+if (file === "linear.bin") {
   // Keep the language picker independent of the browser's model download.
-  const { initSync, NetspeakClassifierNgram } = await import(pathToFileURL(resolve(dist, "classifier.js")));
+  const { initSync, NetspeakClassifierLinear } = await import(pathToFileURL(resolve(dist, "classifier.js")));
   initSync({ module: readFileSync(resolve(dist, "classifier_bg.wasm")) });
-  const model = new NetspeakClassifierNgram(bytes);
+  const model = new NetspeakClassifierLinear(bytes);
   emit("languages", model.languages);
   model.free();
 }

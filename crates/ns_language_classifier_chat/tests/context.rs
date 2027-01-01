@@ -23,9 +23,13 @@ fn packed_context_validates_before_lookup() {
 fn conflicting_phrases_can_flag_a_switch_despite_unanimous_word_votes() {
     let model = ContextModel::decode(CONTEXT).unwrap();
     let classify = |text| {
-        predict_with_context(Detector::Linear, text, Some(&model), |_| {
-            Vote::Language(English)
-        })
+        predict_with_context(
+            Detector::Linear,
+            text,
+            Some(&model),
+            |_, _| 0.0,
+            |_| Vote::Language(English),
+        )
     };
     let mixed = classify("I am here avec vous");
     // Single-letter "I" abstains before the detector sees it.
@@ -37,5 +41,37 @@ fn conflicting_phrases_can_flag_a_switch_despite_unanimous_word_votes() {
     assert_eq!(
         classify("gg wp I am here gg wp").evidence_bin(),
         plain.evidence_bin()
+    );
+}
+
+#[test]
+fn message_support_cannot_overrule_a_clear_switch_or_transliteration() {
+    let context = ContextModel::decode(CONTEXT).unwrap();
+    let classify = |text| {
+        predict_with_context(
+            Detector::Linear,
+            text,
+            Some(&context),
+            |_, _| 100.,
+            |word| match word {
+                "bonjour" => Vote::Language(ns_languages::Language::French),
+                _ => Vote::Language(English),
+            },
+        )
+    };
+    for text in [
+        "bonjour are you still there",
+        "good morning 你好",
+        "I am here avec vous",
+    ] {
+        assert_eq!(
+            classify(text).label,
+            Label::Ambiguous(AmbiguousReason::MixedText),
+            "{text}"
+        );
+    }
+    assert_eq!(
+        classify("kiram to koset").label,
+        Label::Transliteration(ns_languages::Language::Persian)
     );
 }

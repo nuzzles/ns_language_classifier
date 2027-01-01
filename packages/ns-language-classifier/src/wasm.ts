@@ -1,2 +1,2 @@
 /// <reference lib="esnext.disposable" preserve="true" />
-export { default, initSync, NetspeakClassifierNgram } from "../dist/classifier.js";
+export { default, initSync, NetspeakClassifierLinear } from "../dist/classifier.js";

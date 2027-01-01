@@ -4,7 +4,7 @@
 
 A toy for rating whether a chat message is in the intended learner's language, another language, or if additional review from a bigger model is required.
 
-There is a playground which shows five classifiers, two of which are Netspeak models. Choose a learning language to see which messages each model would allow, block or send for review.
+The playground compares Netspeak’s Burn linear classifier with Lingua and two fastText configurations. Choose a learning language to see which messages each model would allow, block or send for review.
 
 [Playground](https://nuzzles.github.io/ns_language_classifier/) · [Comparison](https://nuzzles.github.io/ns_language_classifier/?comparison) · [Eval](https://nuzzles.github.io/ns_language_classifier/?evaluation) · [Roadmap](ROADMAP.md)
 

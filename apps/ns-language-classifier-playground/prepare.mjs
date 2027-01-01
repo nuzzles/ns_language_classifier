@@ -6,7 +6,6 @@ import { copyLanguageClassifierWeights } from "ns-language-classifier-weights";
 const dir = "public/ns-language-classifier";
 await copyLanguageClassifierWeights({ outputDirectory: "public" });
 for (const [asset, name] of [
-  ["ns-language-classifier-linear-weights/linear.bin", "linear.bin"],
   ["ns-language-classifier-fasttext-weights/lid.176.ftz", "lid.176.ftz"],
   ["ns-language-classifier-fasttext-weights/CREDITS.txt", "fasttext-credits.txt"],
 ]) {
@@ -25,10 +24,10 @@ function size(asset) {
 }
 const sizes = {};
 for (const [name, weights] of [
-  ["classifier", "ngram.bin"], ["linear", "linear.bin"], ["lingua"], ["fasttext", "lid.176.ftz"],
+  ["classifier", "linear.bin"], ["lingua"], ["fasttext", "lid.176.ftz"],
 ]) {
   const pkg = name === "classifier" ? "ns-language-classifier" : "ns-language-classifier-" + name;
-  sizes[name] = {
+  sizes[name === "classifier" ? "linear" : name] = {
     wasm: size(`${pkg}/${name}_bg.wasm`),
     weights: weights ? size(`${pkg}-weights/${weights}`) : 0,
   };

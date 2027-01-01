@@ -58,6 +58,8 @@ Bastianelli, Andrea Vanzo, Pawel Swietojanski and Verena Rieser (2020).
 https://aclanthology.org/2020.emnlp-main.588/
 Both are licensed under CC BY 4.0.
 https://creativecommons.org/licenses/by/4.0/
+For message training we sampled and normalized short requests from eleven
+training locales, removing annotated slots and duplicates.
 We normalized repeated words from three training partitions and excluded
 slots from language scoring. We used repeated names in English and French
 slots and shared terms to identify words that can be ignored in chat.

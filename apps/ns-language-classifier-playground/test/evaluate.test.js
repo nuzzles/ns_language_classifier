@@ -4,11 +4,9 @@ import conversations from "../../ns_language_classifier_eval/conversations-count
 import audit from "../../ns_language_classifier_eval/dialogue-audit-counts.json" with { type: "json" };
 import dialogue from "../../ns_language_classifier_eval/dialogue-counts.json" with { type: "json" };
 import commands from "../../ns_language_classifier_eval/commands-counts.json" with { type: "json" };
-import challenge from "../../ns_language_classifier_eval/challenge.json" with { type: "json" };
-import cases from "../../ns_language_classifier_eval/cases.json" with { type: "json" };
 import labels from "../../ns_language_classifier_eval/labels.json" with { type: "json" };
 import { decide, languages } from "ns-language-classifier/policy";
-import { evaluate, predictions } from "../src/evaluate.ts";
+import { datasets, evaluate, predictions } from "../src/evaluate.ts";
 
 function confident(label) {
   return {
@@ -90,26 +88,22 @@ test("reviewing every message only earns credit where required", () => {
   }
 });
 
-test("synthetic sets have disjoint messages and use the same labels", async () => {
-  const { default: held } = await import("../../ns_language_classifier_eval/holdout.json", { with: { type: "json" } });
-  const key = text => text.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
-  const seen = new Set(Object.values(cases).flat().map(key));
-  assert.deepEqual(Object.keys(held).sort(), Object.keys(cases).sort());
-  for (const [label, messages] of Object.entries(held)) {
-    assert.equal(messages.length, languages.includes(label) ? 32 : 8);
-    for (const text of messages) {
-      assert.ok(!seen.has(key(text)), text);
-      seen.add(key(text));
+test("synthetic sets have disjoint messages and known labels", () => {
+  const seen = new Set();
+  const sizes = { development: 92, holdout: 152, challenge: 116, slang: 92, explicit: 80 };
+  for (const [dataset, data] of Object.entries(datasets)) {
+    const count = sizes[dataset];
+    if (dataset !== "explicit") assert.deepEqual(Object.keys(data).sort(), Object.keys(labels).sort());
+    for (const [label, messages] of Object.entries(data)) {
+      assert.ok(Object.hasOwn(labels, label), label);
+      if (dataset === "holdout") assert.equal(messages.length, languages.includes(label) ? 32 : 8);
+      for (const text of messages) {
+        const key = text.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+        assert.ok(!seen.has(key), text);
+        assert.ok(Array.from(text).length <= 280);
+        seen.add(key);
+      }
     }
-  }
-  assert.deepEqual(Object.keys(held).sort(), Object.keys(labels).sort());
-  assert.deepEqual(Object.keys(challenge).sort(), Object.keys(labels).sort());
-  for (const text of Object.values(challenge).flat()) {
-    assert.ok(!seen.has(key(text)), text);
-    assert.ok(Array.from(text).length <= 280);
-    seen.add(key(text));
-  }
-  for (const [dataset, count] of [["development", 92], ["holdout", 152], ["challenge", 116]]) {
     const rows = predictions({ predict: () => confident(labels.english) }, dataset);
     assert.equal(rows.length, count);
     for (const target of languages) {
@@ -146,7 +140,7 @@ test("missing language confidence always requires review, even for a correct lab
 
 test("native snapshots contain only aggregate results and match the evaluator", () => {
   for (const [snapshot, total] of [[conversations, 10000], [commands, 3000], [dialogue, 5000], [audit, 5000]]) {
-    assert.deepEqual(Object.keys(snapshot).sort(), ["classifier", "fasttext", "linear", "lingua", "restricted"]);
+    assert.deepEqual(Object.keys(snapshot).sort(), ["fasttext", "linear", "lingua", "restricted"]);
     for (const rows of Object.values(snapshot)) {
       assert.ok(rows.every(row => !("text" in row) && row.count > 0));
       for (const target of languages) {
@@ -158,17 +152,17 @@ test("native snapshots contain only aggregate results and match the evaluator", 
       }
     }
   }
-  const stats = evaluate(conversations.classifier, "french");
+  const stats = evaluate(conversations.linear, "french");
   assert.equal(stats.localAccuracy, 1);
-  assert.equal(stats.coverage, 7960 / 10000);
+  assert.equal(stats.coverage, 7989 / 10000);
   assert.equal(stats.blockPrecision, 1);
-  assert.equal(stats.correct, 9160);
-  assert.equal(stats.eligibleAccuracy, 7960 / 8800);
-  assert.equal(evaluate(dialogue.classifier, "french").localCorrect, 3709);
+  assert.equal(stats.correct, 9189);
+  assert.equal(stats.eligibleAccuracy, 7989 / 8800);
+  assert.equal(evaluate(dialogue.linear, "french").localCorrect, 3754);
   assert.equal(evaluate(dialogue.linear, "french").falseBlocks, 1);
-  const check = evaluate(audit.classifier, "french");
-  assert.equal(check.localCorrect, 3753);
+  const check = evaluate(audit.linear, "french");
+  assert.equal(check.localCorrect, 3818);
   assert.equal(check.falseBlocks, 3);
   assert.equal(check.wrongLanguageAllowed, 1);
-  assert.equal(evaluate(commands.linear, "french").localCorrect, 2705);
+  assert.equal(evaluate(commands.linear, "french").localCorrect, 2734);
 });

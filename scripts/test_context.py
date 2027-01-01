@@ -10,6 +10,8 @@ from vocabulary import DATA
 class ContextTests(unittest.TestCase):
     def test_curated_lists_have_one_sorted_unique_word_per_line(self):
         for path in (DATA / "curated").rglob("*.txt"):
+            if path.parent.name == "messages":
+                continue
             with self.subTest(path=path):
                 lines = path.read_text(encoding="utf-8").splitlines()
                 self.assertEqual(lines, sorted(set(lines)))

@@ -1,8 +1,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use ns_language_classifier_n_gram::{
-    AmbiguousReason, Label, MODEL, UnintelligibleReason, UnknownReason,
-};
+use classifier::MODEL;
+use ns_language_classifier_chat::{AmbiguousReason, Label, UnintelligibleReason, UnknownReason};
 use ns_languages::Language::{English, French, Persian};
 
 #[test]
@@ -47,22 +46,6 @@ fn unicode_and_ignored_tokens() {
     let normalized = "ça خوبی میرم";
     assert_eq!(MODEL.predict(text).words, 3);
     assert_eq!(MODEL.predict(text).votes, MODEL.predict(normalized).votes);
-    assert_eq!(MODEL.trigrams(text, 1)[0].text, "خوب");
-}
-
-#[test]
-fn inspector_uses_interior_training_counts() {
-    let fragments = MODEL.trigrams("Bonjour", 5);
-    assert_eq!(
-        fragments
-            .iter()
-            .map(|g| g.text.as_str())
-            .collect::<Vec<_>>(),
-        ["bon", "onj", "njo", "jou", "our"]
-    );
-    assert!(fragments[3].counts[1] > fragments[3].counts[0]);
-    assert_eq!(MODEL.trigrams("سلام", 1).len(), 1);
-    assert!(MODEL.trigrams("ok gg", 8).is_empty());
 }
 
 #[test]
@@ -105,7 +88,7 @@ fn shared_words_defer_to_the_rest_of_the_message() {
 }
 
 #[test]
-fn wrapped_links_and_handles_contribute_no_words_or_trigrams() {
+fn wrapped_links_and_handles_contribute_no_words() {
     for token in [
         "HTTPS://example.com",
         "(https://example.com)",
@@ -119,7 +102,6 @@ fn wrapped_links_and_handles_contribute_no_words_or_trigrams() {
             Label::Unintelligible(UnintelligibleReason::NonLinguistic),
             "{token}"
         );
-        assert!(MODEL.trigrams(token, 16).is_empty());
         let result = MODEL.predict(&format!("Bonjour {token}"));
         assert_eq!(result.label, Label::Language(French), "{token}");
         assert_eq!(result.words, 1);
@@ -128,7 +110,7 @@ fn wrapped_links_and_handles_contribute_no_words_or_trigrams() {
 
 #[test]
 fn chat_slang_and_abbreviations() {
-    use ns_language_classifier_n_gram::Decision;
+    use ns_language_classifier_chat::Decision;
     for text in [
         "wesh",
         "cimer frérot",
@@ -151,7 +133,7 @@ fn chat_slang_and_abbreviations() {
 
 #[test]
 fn multilingual_verification_preserves_recognized_chat_and_reviews_switches() {
-    use ns_language_classifier_n_gram::Decision;
+    use ns_language_classifier_chat::Decision;
     for greeting in ["wesh", "bonjour", "gg wp bonjour gg"] {
         assert_eq!(MODEL.predict(greeting).decision(French), Decision::Allow);
     }

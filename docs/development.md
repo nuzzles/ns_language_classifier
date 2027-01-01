@@ -17,9 +17,9 @@ Restart after changing Rust, packages or training data.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm build:wasm --release` | Build the n-gram package and weights |
-| `pnpm build:wasm --release --all` | Build [all four packages](comparison.md#browser-packages) |
-| `pnpm check` | Check committed weights, build all packages, type-check and run browser package tests |
+| `pnpm build:wasm --release` | Build the Burn linear package and weights |
+| `pnpm build:wasm --release --all` | Build [all three packages](comparison.md#browser-packages) |
+| `pnpm check` | Package frozen weights, build all packages, type-check and run browser package tests |
 | `./scripts/check-packages.sh` | Test the built npm tarballs outside the workspace |
 | `pnpm build:playground` | Build the production site, including assets and credits |
 
@@ -71,10 +71,10 @@ entry point. Use trusted, verified bytes. The direct constructor and cached
 loader share a module, so choose one owner. Construct once and reuse the handle.
 
 ```ts
-import init, { NetspeakClassifierNgram } from "ns-language-classifier/wasm";
+import init, { NetspeakClassifierLinear } from "ns-language-classifier/wasm";
 
 await init();
-const model = new NetspeakClassifierNgram(weights);
+const model = new NetspeakClassifierLinear(weights);
 const prediction = model.predict("Bonjour");
 const votes = model.languages.map((language, i) => [language, prediction.votes[i]]);
 const trigrams = model.trigrams("Bonjour", 4);
@@ -87,21 +87,27 @@ keeps its weights until the instance is discarded.
 
 ```sh
 pnpm train
-cargo run --locked -p ns_language_classifier_linear_train
 cargo run --locked --release -- --target fr "Bonjour, comment ça va ?"
 ```
 
 The [training data guide](../training-data/README.md) covers sources and
-regeneration. The n-gram trainer counts two- to four-character fragments.
-If `bon` appears twice as often in French as in English and never in Persian,
-French gets two thirds of its vote. The CLI and evaluator embed
-`crates/ns_language_classifier_n_gram/ngram.bin` with `include_bytes!`.
-The browser validates the same archive separately.
+regeneration. Burn trains two tables. The first learns how whole words and
+two- to four-character fragments vote for each language. The second learns
+from entire messages, including adjacent word pairs. It can corroborate
+a weak word vote. The [decision rules](comparison.md#how-chat-labels-work)
+still check for conflicting evidence.
 
-Burn learns a score per fragment and language. If `bonjour` scores too low
-for French, training increases the French scores of fragments like `bon`.
-The CPU trainer uses AdaGrad over 20 passes and rounds coefficients to signed
-bytes. The browser sums the learned rows without Burn.
+Both tables use AdaGrad over 20 passes on CPU. Training rounds the learned
+weights to signed bytes. The CLI and evaluator embed
+`crates/ns_language_classifier_linear/linear.bin`. The browser fetches the
+same file separately and sums the weights without a Burn runtime.
+`model.trigrams()` shows the signed contribution of each interior trigram
+to a word's language scores. A negative weight lowers that score.
+
+To evaluate a candidate without replacing the default model, pass
+`--output target/candidate.bin` to the trainer and `--weights target/candidate.bin`
+to the evaluator. The evaluator still uses the packaged confidence tables
+until you refit them.
 
 The CLI reads one message per line from stdin when invoked without a message.
 Use `--target en`, `fr` or `fa` to include the send decision in each JSON result.
@@ -109,7 +115,7 @@ Use `--target en`, `fr` or `fa` to include the send decision in each JSON result
 ## Evaluation data
 
 [Eval](https://nuzzles.github.io/ns_language_classifier/?evaluation) runs the
-three synthetic sets live. The larger sets use native counts. See the
+five synthetic sets live. The larger sets use native counts. See the
 [dataset limitations](comparison.md#evaluation-sources) before interpreting results.
 
 ```sh
@@ -119,7 +125,7 @@ python3 -B -m unittest discover -s scripts
 ```
 
 After updating the training data, run `pnpm train` first. The fitting script
-verifies sources, builds disjoint splits, trains Burn and fits confidence on
+verifies sources, builds disjoint splits and fits confidence on
 calibration and validation counts. Freeze weights and thresholds before the
 benchmark script regenerates all four snapshots. Rebuild the packages afterward.
 

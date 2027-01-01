@@ -12,9 +12,9 @@ const cli = fileURLToPath(new URL("./cli.mjs", import.meta.url));
 test("the API and CLI copy the trained model and preserve other public files", async t => {
   const outputDirectory = await mkdtemp(join(tmpdir(), "classifier weights "));
   t.after(() => rm(outputDirectory, { recursive: true, force: true }));
-  const original = await readFile(new URL("../../crates/ns_language_classifier_n_gram/ngram.bin", import.meta.url));
+  const original = await readFile(new URL("../../crates/ns_language_classifier_linear/linear.bin", import.meta.url));
   const model = await copyLanguageClassifierWeights({ outputDirectory });
-  assert.equal(model, join(outputDirectory, "ns-language-classifier", "ngram.bin"));
+  assert.equal(model, join(outputDirectory, "ns-language-classifier", "linear.bin"));
   assert.deepEqual(await readFile(model), original);
 
   const notice = new URL("../../training-data/CREDITS.txt", import.meta.url);

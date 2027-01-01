@@ -1,7 +1,7 @@
 """Build the three word lists used by the Rust classifier.
 
 See training-data/README.md for the Tatoeba snapshots and their licenses.
-Rust later counts character n-grams in the resulting words.
+Burn learns weights for words and character fragments.
 """
 
 import bz2

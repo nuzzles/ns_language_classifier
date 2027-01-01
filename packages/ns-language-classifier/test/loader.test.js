@@ -6,7 +6,7 @@ import { loadClassifier } from "ns-language-classifier/loader";
 import { createLoader } from "ns-language-classifier/runtime";
 import { networkTiming } from "../dist/assets.js";
 
-const weights = new URL(import.meta.resolve("ns-language-classifier-weights/ngram.bin"));
+const weights = new URL(import.meta.resolve("ns-language-classifier-weights/linear.bin"));
 
 test("separates first-byte latency from transfer time and ignores old requests", t => {
   const entry = {
@@ -30,7 +30,7 @@ test("starts both requests before either resolves and shares work across mounts"
   t.mock.method(globalThis, "fetch", async (url, { integrity }) => {
     requests.push(url);
     await promise;
-    if (url === "/ns-language-classifier/ngram.bin") {
+    if (url === "/ns-language-classifier/linear.bin") {
       const bytes = await readFile(weights);
       assert.equal(integrity, "sha256-" + createHash("sha256").update(bytes).digest("base64"));
       return new Response(bytes);
@@ -41,7 +41,7 @@ test("starts both requests before either resolves and shares work across mounts"
   const first = loadClassifier();
   assert.equal(loadClassifier(), first);
   assert.match(requests[0], /classifier_bg\.wasm$/);
-  assert.equal(requests[1], "/ns-language-classifier/ngram.bin");
+  assert.equal(requests[1], "/ns-language-classifier/linear.bin");
   await assert.rejects(loadClassifier({ weightsUrl: "/second.bin" }), /different assets/);
   await assert.rejects(loadClassifier({ wasmUrl: "/second.wasm" }), /different assets/);
   assert.equal(loadClassifier(), first);
@@ -59,13 +59,13 @@ test("starts both requests before either resolves and shares work across mounts"
 
 test("failed downloads and invalid weights leave initialization open for retry", async t => {
   // Use a fresh WASM instance, independent of the successful load above.
-  const { default: init, NetspeakClassifierNgram } = await import("../dist/classifier.js?retry");
+  const { default: init, NetspeakClassifierLinear } = await import("../dist/classifier.js?retry");
   const ready = Promise.withResolvers();
   const load = createLoader(
     { wasmUrl: new URL("../dist/classifier_bg.wasm", import.meta.url).href, weightsUrl: "/test.bin" },
     async options => { await init(options); ready.resolve(); },
     bytes => {
-      const model = new NetspeakClassifierNgram(bytes);
+      const model = new NetspeakClassifierLinear(bytes);
       return { predict: text => model.predict(text) };
     },
   );
@@ -87,7 +87,7 @@ test("failed downloads and invalid weights leave initialization open for retry",
     return new Response(calls === 2 ? "invalid" : bytes);
   });
   await assert.rejects(load(assets), /Weights download failed.*503/);
-  await assert.rejects(load(assets), /Invalid n-gram/);
+  await assert.rejects(load(assets), /unknown linear model format/);
   const model = await load(assets);
   assert.equal(model.timings.wasmReused, true);
   assert.equal(model.timings.compileMs, 0);

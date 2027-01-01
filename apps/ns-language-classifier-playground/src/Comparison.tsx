@@ -89,7 +89,7 @@ export function Comparison({ entries, dataset, setDataset }: ReportProps) {
       <div className="panel mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
         <span className="flex items-center gap-2 font-medium"><Activity className="size-4 text-primary" />Main thread</span>
         <span role="status" className="inline-flex items-center gap-1">
-          {run ? <>All five models · {reading(run.combined.peak, budgets.messageMs, n => ms(n) + " peak")}</> : "Measuring…"}
+          {run ? <>All {entries.length} predictions · {reading(run.combined.peak, budgets.messageMs, n => ms(n) + " peak")}</> : "Measuring…"}
         </span>
         <span className="text-muted-foreground">One frame at {targetFps} FPS · {frameTime}</span>
         <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
